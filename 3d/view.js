@@ -3,7 +3,7 @@ const V3 = {};
 (function () {
   let loading = null;
   function load(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
-  V3.ready = () => loading || (loading = (async () => { for (const f of ['three.min.js', 'gltf.min.js', 'look.js', 'textures.js', 'models.js', 'scene.js', 'nodes.js', 'pano.js']) await load('3d/' + f + (/^(models|scene|textures|look|nodes|pano)/.test(f) ? '?v=39' : '')); })());
+  V3.ready = () => loading || (loading = (async () => { for (const f of ['three.min.js', 'gltf.min.js', 'look.js', 'textures.js', 'models.js', 'scene.js', 'nodes.js', 'pano.js']) await load('3d/' + f + (/^(models|scene|textures|look|nodes|pano)/.test(f) ? '?v=40' : '')); })());
   V3.ok = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
 
   /* ------------------------------------------------------------ 立体图 */
@@ -1772,6 +1772,13 @@ const V3 = {};
       const idle = A('idle'), walk = A('walk');
       if (idle) { idle.play(); idle.time = Math.random() * 3; }
       mixer.update(0.01);
+      const hr = m.getObjectByName('mixamorigRightHand');
+      if (o.lantern && hr) {   // 老周巡夜：右手提一盏纸灯笼
+        g.updateMatrixWorld(true); const hp = new THREE.Vector3(); hr.getWorldPosition(hp); g.worldToLocal(hp);
+        const lt = new THREE.Group(), pm = new THREE.MeshStandardMaterial({ color: 0xf0d8a8, emissive: 0xffa040, emissiveIntensity: 1.2, roughness: 0.8 }); pm.userData.look = 'skin';
+        const bd = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), pm); bd.scale.set(1, 1.25, 1); bd.position.y = -0.5; lt.add(bd);
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.3, 5), new THREE.MeshStandardMaterial({ color: 0x2a1a0c })); rod.position.y = -0.12; lt.add(rod);
+        const pl = new THREE.PointLight(0xffb060, 2.2, 9, 1.8); pl.position.y = -0.5; lt.add(pl); lt.position.copy(hp); g.add(lt); hr.attach(lt); }
       g.userData.anim = { mixer, idle, walk, walking: false, still: !o.dyn, ai: 1 }; (window._ai = window._ai || []).push(g);
       V3.onModel && V3.onModel();
     }, undefined, e => { console.warn('ai avatar fallback', e); const p = g.parent; if (p) { p.remove(g); } });
@@ -1908,7 +1915,7 @@ const V3 = {};
     avatar(s, -9.5, 0, 20.5, Math.PI, { ai: 'laoli', aiH: 5.2 });
     avatar(s, -23, 0, 12.4, -Math.PI / 2, { ai: 'huoji' });   // 伙计站在柜台后面，面朝门口
     avatar(s, 70.5, 0, 101.5, Math.PI * 0.75, { ai: 'chefu' });
-    avatar(s, 40, 0, 104.5, Math.PI / 2, { mh: 'm_old', pose: 'lantern', top: '#5a5a56', vest: '#151413', gown: 1, hat: 'gua', mustache: 1 });
+    avatar(s, 40, 0, 104.5, Math.PI / 2, { ai: 'laozhou', aiH: 5.2, lantern: 1 });
     avatar(s, 139, 0, 50.5, 1.1, { ai: 'chuniang', aiH: 5.1 });
     { const lt = new THREE.PointLight(0xffa850, 60, 26, 1.6); lt.position.set(40, 6, 104); s.add(lt); const lt2 = new THREE.PointLight(0xffa850, 40, 22, 1.6); lt2.position.set(17, 7, 21); s.add(lt2); }
     compress(s);
