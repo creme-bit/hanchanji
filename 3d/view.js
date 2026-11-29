@@ -3,7 +3,7 @@ const V3 = {};
 (function () {
   let loading = null;
   function load(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
-  V3.ready = () => loading || (loading = (async () => { for (const f of ['three.min.js', 'gltf.min.js', 'look.js', 'textures.js', 'models.js', 'scene.js', 'nodes.js', 'pano.js']) await load('3d/' + f + (/^(models|scene|textures|look|nodes|pano)/.test(f) ? '?v=38' : '')); })());
+  V3.ready = () => loading || (loading = (async () => { for (const f of ['three.min.js', 'gltf.min.js', 'look.js', 'textures.js', 'models.js', 'scene.js', 'nodes.js', 'pano.js']) await load('3d/' + f + (/^(models|scene|textures|look|nodes|pano)/.test(f) ? '?v=39' : '')); })());
   V3.ok = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
 
   /* ------------------------------------------------------------ 立体图 */
@@ -1752,7 +1752,7 @@ const V3 = {};
   }
   // AI 生成的人物（Meshy，CC BY 4.0）：自带贴图、Mixamo 骨骼和 idle / walk 动作
   function aiAvatar(g, o) {
-    gltfLoader.load('3d/models/ai_' + o.ai + '.glb?v=2', gl => {
+    gltfLoader.load('3d/models/ai_' + o.ai + '.glb?v=3', gl => {
       const m = gl.scene; m.updateMatrixWorld(true);
       const bb = new THREE.Box3(); m.traverse(q => { if (q.isMesh) { bb.expandByObject(q); q.frustumCulled = false; q.castShadow = !o.dyn;
         const mt = q.material; if (mt) { mt.side = THREE.FrontSide; mt.envMapIntensity = 0.6; } } });
@@ -1780,10 +1780,11 @@ const V3 = {};
   function aiCalm(m, anims, k = 0.35) {
     const q = new THREE.Quaternion();
     anims.forEach(c => c.tracks.forEach(t => {
-      const mt = /(Shoulder|Arm|ForeArm|Hand)\.quaternion$/.exec(t.name); if (!mt) return;
+      const mt = /(Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase)\.quaternion$/.exec(t.name); if (!mt) return;
       const b = m.getObjectByName(t.name.replace(/\.quaternion$/, '')); if (!b) return;
+      const kk = /(ForeArm|Hand)$/.test(mt[1]) ? Math.min(k, 0.15) : /(Leg|Foot|ToeBase)$/.test(mt[1]) ? 0.7 : k;   // 肘、腕几乎不弯，步子收一点：衣服不被扯开
       const r = b.quaternion.clone(), v = t.values;
-      for (let i = 0; i < v.length; i += 4) { q.fromArray(v, i); r.clone().slerp(q, k).toArray(v, i); }
+      for (let i = 0; i < v.length; i += 4) { q.fromArray(v, i); r.clone().slerp(q, kk).toArray(v, i); }
     }));
   }
   // 站立动作只留一点呼吸起伏：每条轨道往自己的平均姿势收拢，不再左顾右盼、来回挪重心
@@ -1904,10 +1905,11 @@ const V3 = {};
     [[ROOMS1, 0], [ROOMS2, F2]].forEach(([R, y0]) => R.forEach(([x, z]) => { const k = DIM[x + ',' + z] ?? 1; const l = new THREE.PointLight(0xfff1e6, 54 * k, 32, 1.6); l.position.set(x, y0 + IH - 4.2, z); s.add(l); }));
     { const l = new THREE.PointLight(0xffe2b8, 22, 12, 1.5); l.position.set(71.8, F2 + 4.3, 75.9); s.add(l); }
     // 人物（模型面朝 +x，faceY 让它转向）：老号门口的老李、前院车夫、前院巡夜的老周、厨房厨娘——都站在各自的标志下
-    avatar(s, -9.5, 0, 20.5, Math.PI, { mh: 'm_mid', pose: 'rest', top: '#4a4236', vest: '#1e1c1a', hat: 'gua', glasses: true });
-    avatar(s, 70.5, 0, 101.5, Math.PI * 0.75, { mh: 'm_young', pose: 'rest', top: '#2e3e58', bottom: '#22262c', hat: 'straw' });
+    avatar(s, -9.5, 0, 20.5, Math.PI, { ai: 'laoli', aiH: 5.2 });
+    avatar(s, -23, 0, 12.4, -Math.PI / 2, { ai: 'huoji' });   // 伙计站在柜台后面，面朝门口
+    avatar(s, 70.5, 0, 101.5, Math.PI * 0.75, { ai: 'chefu' });
     avatar(s, 40, 0, 104.5, Math.PI / 2, { mh: 'm_old', pose: 'lantern', top: '#5a5a56', vest: '#151413', gown: 1, hat: 'gua', mustache: 1 });
-    avatar(s, 139, 0, 50.5, 1.1, { mh: 'f_mid', pose: 'stir', top: '#3a4a5a', bottom: '#2a2a2e', apron: '#d8d0c0', bun: 1, h: 2.45 });
+    avatar(s, 139, 0, 50.5, 1.1, { ai: 'chuniang', aiH: 5.1 });
     { const lt = new THREE.PointLight(0xffa850, 60, 26, 1.6); lt.position.set(40, 6, 104); s.add(lt); const lt2 = new THREE.PointLight(0xffa850, 40, 22, 1.6); lt2.position.set(17, 7, 21); s.add(lt2); }
     compress(s);
     clearDoors(s, 1); clearDoors(s, 2);
@@ -2308,11 +2310,11 @@ const V3 = {};
     }
     /* ---------- 其他玩家：人物模型 + 名牌，位置平滑插值，走路摆腿 ---------- */
     const OUTFIT = {
-      '01': { ai: 'zhongheng', mh: 'm_mid', top: '#3a3328', vest: '#18160f', gown: 1, hat: 'gua', glasses: true }, '02': { ai: 'shuyi', mh: 'f_mid', top: '#cfcac0', bottom: '#2b2b30', bun: 1, h: 2.45 },
+      '01': { ai: 'zhongheng', mh: 'm_mid', top: '#3a3328', vest: '#18160f', gown: 1, hat: 'gua', glasses: true }, '02': { ai: 'shuyi', swing: 0.06, mh: 'f_mid', top: '#cfcac0', bottom: '#2b2b30', bun: 1, h: 2.45 },
       '03': { ai: 'jingxing', mh: 'm_young', top: '#2d3340', bottom: '#2d3340' }, '04': { ai: 'xuezhi', mh: 'f_mid', top: '#4a2430', gown: 1, bun: 1, h: 2.42 },
-      '05': { ai: 'ziqian', mh: 'm_mid', top: '#3c3a36', vest: '#121110', gown: 1, hat: 'gua', mustache: 1 }, '06': { mh: 'm_young', top: '#2f3a44', gown: 1 },
-      '07': { ai: 'bailu', mh: 'f_young', top: '#7a1e2a', gown: 1, bun: 1, h: 2.42 }, '08': { mh: 'm_old', top: '#2a2622', vest: '#3a2a18', gown: 1, mustache: 1, glasses: true },
-      '09': { mh: 'm_young', top: '#57503f', bottom: '#38322c', glasses: true }, '10': { mh: 'f_young', top: '#34404a', gown: 1, bun: 1, h: 2.44 },
+      '05': { ai: 'ziqian', mh: 'm_mid', top: '#3c3a36', vest: '#121110', gown: 1, hat: 'gua', mustache: 1 }, '06': { ai: 'luminyuan', mh: 'm_young', top: '#2f3a44', gown: 1 },
+      '07': { ai: 'bailu', swing: 0.12, mh: 'f_young', top: '#7a1e2a', gown: 1, bun: 1, h: 2.42 }, '08': { ai: 'fujingting', mh: 'm_old', top: '#2a2622', vest: '#3a2a18', gown: 1, mustache: 1, glasses: true },
+      '09': { ai: 'wenyan', mh: 'm_young', top: '#57503f', bottom: '#38322c', glasses: true }, '10': { ai: 'sumanqing', swing: 0.12, mh: 'f_young', top: '#34404a', gown: 1, bun: 1, h: 2.44 },
     };
     const NOANIM = /noanim/.test(location.search);   // 测试用：人物不动画，截图不卡
     const PEERS = new Map(), pbox = el.querySelector('.walk-pl'), PQ = new THREE.Quaternion(), PAX = new THREE.Vector3(1, 0, 0), PV = new THREE.Vector3();
