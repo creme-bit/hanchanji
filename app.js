@@ -19,7 +19,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const $=id=>document.getElementById(id);
 const app=$('app');
 let D=null,HD=null;
-const st={role:S.get('role',null),pw:S.get('pw',null),codes:S.get('codes',[]),host:S.get('host',null),tab:'world',tries:S.get('tries',0),puzzle:S.get('puzzle',null),
+const st={match:S.get('match',{}),role:S.get('role',null),pw:S.get('pw',null),codes:S.get('codes',[]),host:S.get('host',null),tab:'world',tries:S.get('tries',0),puzzle:S.get('puzzle',null),
  tasted:S.get('tasted',{}),found:S.get('found',[]),looked:S.get('looked',[]),read:S.get('read',{}),gid:S.get('gid',null),place:S.get('place','前厅'),chat:null,draft:'',pending:[],htab:'run',room:S.get('room',''),sv:null,expect:0};
 const cache={},acache={};
 const role=()=>D.roles.find(r=>r.id===st.role);
@@ -30,6 +30,7 @@ function asset(id){if(acache[id])return acache[id];const box=D.assets&&D.assets[
  for(const code of codes){const t=code&&dec(box,code+'|'+id+'|a');if(t)return acache[id]=JSON.parse(t)}return null}
 function act3(){const r=role();for(const code of st.codes){const t=dec(r.a3,st.pw+'|'+code);if(t)return t}return null}
 /* 第一轮的卡：勘查阶段只显示自己找到的和主持人发的 */
+let MEM=null,MEMK=null;function mem(){if(!st.role||!st.pw)return {};const k=st.role+'|'+st.pw;if(MEMK!==k){MEMK=k;const r=D.roles.find(x=>x.id===st.role);let t=null;try{t=r&&r.mem&&dec(r.mem,st.pw+'|mem')}catch(e){}MEM=t?JSON.parse(t):{}}return MEM}
 function visible(c){if(!card(c))return false;if(c.round!==1)return true;const sv=st.sv;if(!sv||sv.phase!==EXPLORE)return true;
  return st.found.includes(c.id)||(sv.r1rel||[]).includes(c.id)}
 let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),Math.max(3200,m.length*160))}
@@ -57,7 +58,7 @@ const R1REL=[['R1-10','开场时说过各人门下都有一封信，把信的样
 /* ======================= 同步：主持人 ======================= */
 const OPTS=window.PEER_OPTS||{};
 const H={peer:null,conns:new Map(),s:S.get('hs',null)};
-function hsInit(){if(H.s&&H.s.msgs&&H.s.gid)return;H.s=Object.assign({phase:0,applied:[],pub:[],ap:{},ledger:{},persons:{},votes:{},log:[],games:{},r1rel:[],solved:{}},H.s||{},{msgs:[],gid:Math.random().toString(36).slice(2,10)});hsSave()}
+function hsInit(){if(H.s&&H.s.msgs&&H.s.gid)return;H.s=Object.assign({phase:0,applied:[],pub:[],ap:{},ledger:{},persons:{},votes:{},log:[],games:{},r1rel:[],solved:{},asked:{}},H.s||{},{msgs:[],gid:Math.random().toString(36).slice(2,10)});hsSave()}
 function hsSave(){S.set('hs',H.s)}
 let WL=null;function keepAwake(){try{if(navigator.wakeLock&&!WL)navigator.wakeLock.request('screen').then(l=>{WL=l;l.addEventListener('release',()=>{WL=null})}).catch(()=>{})}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&H.peer)keepAwake()});
@@ -75,6 +76,7 @@ function stateFor(role){const s=H.s,ph=PH[s.phase];
  const mine=Object.entries(s.ledger).filter(([,r])=>r===role).map(([id])=>HD.codes[id]);
  const msgs=s.msgs.filter(m=>m.to==='all'||m.to===role||m.from===role).map(m=>Object.assign({},m,m.card&&m.from!==role?{code:HD.codes[m.card]}:{}));
  return {t:'state',phase:s.phase,pub:s.pub,mine,ap:s.ap[role]??0,search:!!ph.search,vote:!!ph.vote,myVote:s.votes[role]||null,tally:ph.reveal?tallyVotes():null,
+  asked:Object.keys(s.asked||{}),ans:Object.entries(s.asked||{}).filter(([,r])=>r===role).map(([i])=>({i:+i,a:HD.npc[+i]})),
   taken:Object.keys(s.ledger),persons:Object.keys(s.persons),games:s.games,r1rel:s.r1rel,msgs,gid:s.gid,v:APPV}}
 // 联机保活：主持人每 3 秒把各人最新位置再广播一遍（丢了一包也能补上），20 秒没动静的连接视为掉线
 setInterval(()=>{if(!H.peer)return;const now=Date.now(),L=[...H.conns.values()];
@@ -102,6 +104,9 @@ function hostMsg(c,d){const x=H.conns.get(c.peer);if(!x||!d||typeof d!=='object'
   s.ap[who]-=1;
   if(!next){s.log.unshift(`${roleName(who)} 搜了 ${d.loc}，没东西了`);tell(c,'这里已经有人来过了，什么也没找到');pushAll();return}
   s.ledger[next.id]=who;s.log.unshift(`${roleName(who)} 搜 ${d.loc} → ${next.id} ${HD.titles[next.id]}`);pushAll();return}
+ if(d.t==='ask'){const i=+d.i;if(!ph.search)return tell(c,'现在不是搜证时间');if(!(i>=0&&i<HD.npc.length))return;s.asked=s.asked||{};
+  if(s.asked[i])return tell(c,'这个问题已经有人问过了');if((s.ap[who]??0)<1)return tell(c,'行动点用完了');
+  s.ap[who]-=1;s.asked[i]=who;const q=D.pub.npc[i];s.log.unshift(`${roleName(who)} 问${q.who}：${q.q}`);pushAll();return}
  if(d.t==='share'&&d.id){d={t:'chat',to:d.to==='all'?'all':(Array.isArray(d.to)?d.to[0]:d.to),card:d.id,text:d.note||''}}
  if(d.t==='chat'){const to=d.to==='all'?'all':(D.roles.some(q=>q.id===d.to)&&d.to!==who?d.to:null);if(!to)return;
   const card=d.card&&cardById(d.card)&&HD.codes[d.card]?d.card:null,text=String(d.text||'').slice(0,300).trim();if(!card&&!text)return;
@@ -127,13 +132,13 @@ function joinRoom(){if(!st.room||!st.role||P.peer)return;if(typeof Peer==='undef
  P.peer.on('open',()=>dial());
  P.peer.on('error',e=>{if(e.type==='peer-unavailable'){P.on=false;render();retry()}});
  P.peer.on('disconnected',()=>{setTimeout(()=>P.peer&&!P.peer.destroyed&&P.peer.reconnect(),2000)})}
-function dial(){const c=P.peer.connect('hanchanji-'+st.room,{reliable:true});P.conn=c;
+function dial(){P.dialAt=Date.now();const c=P.peer.connect('hanchanji-'+st.room,{reliable:true});P.conn=c;
  c.on('open',()=>{P.on=true;P.last=Date.now();c.send({t:'hello',role:st.role,v:APPV});if(WALK&&WALK.resend)WALK.resend();render()});
  c.on('data',onHost);c.on('close',()=>{P.on=false;render();retry()})}
 function redial(){try{P.conn&&P.conn.close()}catch(e){}P.on=false;render();if(P.peer&&!P.peer.destroyed){if(P.peer.disconnected)try{P.peer.reconnect()}catch(e){}dial()}}
 // 玩家端保活：每 3 秒 ping 一次；10 秒收不到主持人任何消息就重连（手机切后台回来、网络抖动都能自己恢复）
 setInterval(()=>{if(!P.peer||!P.conn)return;if(P.on){try{P.conn.send({t:'ping'})}catch(e){}if(Date.now()-(P.last||0)>10000)redial()}},3000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&P.peer&&P.conn&&(!P.on||Date.now()-(P.last||0)>5000))redial()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!P.peer||!P.conn)return;if(P.on?Date.now()-(P.last||0)>5000:Date.now()-(P.dialAt||0)>8000)redial()});
 function retry(){clearTimeout(P.timer);P.timer=setTimeout(()=>{if(P.peer&&!P.peer.destroyed&&!P.on)dial()},4000)}
 function leaveRoom(){try{P.peer&&P.peer.destroy()}catch(e){}P.peer=null;P.on=false}
 const PEERS={};
@@ -145,7 +150,7 @@ function onHost(d){P.last=Date.now();if(!d||typeof d!=='object'||d.t==='pong')re
   if(d.gid&&st.gid&&d.gid!==st.gid)wipe();if(d.gid&&d.gid!==st.gid){st.gid=d.gid;S.set('gid',d.gid)}
   const oldN=st.sv?(st.sv.msgs||[]).length:null;
   st.pending=st.pending.filter(p=>!(d.msgs||[]).some(m=>m.from===st.role&&m.to===p.to&&m.text===p.text&&(m.card||null)===(p.card||null)&&m.t>=p.t-60000));
-  const before=st.sv?st.sv.phase:null,had=new Set(D.cards.filter(c=>card(c)).map(c=>c.id));st.sv=d;let a3=false;
+  const oldA=st.sv?(st.sv.ans||[]).length:null;const before=st.sv?st.sv.phase:null,had=new Set(D.cards.filter(c=>card(c)).map(c=>c.id));st.sv=d;let a3=false;if(oldA!==null)(d.ans||[]).slice(oldA).forEach(x=>{const q=(D.pub.npc||[])[x.i];if(q)toast(`${q.who}：${x.a}`)});
   if(oldN!==null)(d.msgs||[]).slice(oldN).forEach(m=>{if(m.from!==st.role&&!(st.tab==='msg'&&st.chat===ckey(m)))toast(`${roleName(m.from)}${m.to==='all'?'（对所有人）':''}：${m.text||'给你看了一张线索'}`)});
   [...(d.pub||[]),...(d.mine||[]),...(d.msgs||[]).map(x=>x.code)].forEach(code=>{if(code&&!st.codes.includes(String(code))){const r=tryCode(code);a3=a3||r.a3}});
   const fresh=D.cards.filter(c=>card(c)&&!had.has(c.id)&&visible(c)&&c.round!==1);
@@ -154,8 +159,8 @@ function onHost(d){P.last=Date.now();if(!d||typeof d!=='object'||d.t==='pong')re
   if(st.expect&&fresh.length){st.expect=0;render();showCard(fresh[fresh.length-1].id);return}
   if((d.vote||d.tally)&&before!==d.phase)st.tab='vote';
   render()}}
-function wipe(){st.codes=[];st.found=[];st.looked=[];S.set('looked',[]);st.tries=0;st.puzzle=null;st.tasted={};st.read={};st.chat=null;st.place='前厅';
- ['codes','found','tries','puzzle','tasted','read','pz2','place'].forEach(k=>{try{localStorage.removeItem('hcj:'+k)}catch(e){}});
+function wipe(){st.codes=[];st.found=[];st.looked=[];S.set('looked',[]);st.tries=0;st.puzzle=null;st.tasted={};st.match={};st.read={};st.chat=null;st.place='前厅';
+ ['codes','found','tries','puzzle','tasted','read','pz2','place','match'].forEach(k=>{try{localStorage.removeItem('hcj:'+k)}catch(e){}});
  Object.keys(cache).forEach(k=>delete cache[k]);Object.keys(acache).forEach(k=>delete acache[k]);PZ=null;PZfit=null;
  if(LOCK){try{LOCK.el.remove()}catch(e){}LOCK=null}setTimeout(()=>toast('主持人重新开了一局，你的进度已清空'),300)}
 function send(o){if(P.conn&&P.on){P.conn.send(o);return true}toast('还没连上主持人');return false}
@@ -179,7 +184,7 @@ function pickLoc(loc,name){if(G3&&V3.canWalk(loc)){st.place=loc;S.set('place',lo
  const sv=st.sv,left=locLeft(loc);let h=`<h3>${esc(name)}</h3>`;const can=P.on&&sv&&sv.search&&left&&sv.ap>=1;
  h+=can?`<p>搜这里花 1 点行动点，你还剩 ${sv.ap} 点。</p>`:'<p class="fine">现在不能搜这里。</p>';
  sheet(h+`<div class="row2"><button class="btn" data-sheet="x">${can?'算了':'知道了'}</button>${can?'<button class="btn red" data-sheet="go">搜这里</button>':''}</div>`,k=>{if(k==='go'&&send({t:'search',loc}))st.expect=1})}
-function walkInfo(){if(!WALK)return;const sv=st.sv;WALK.info(sv&&sv.search?`行动点 ${sv.ap}`:(sv&&sv.phase===EXPLORE&&WALK.loc()==='书房'?'勘查现场':''));
+function walkInfo(){if(!WALK)return;if(WALK.prints){const c=cardById('R2-07');WALK.prints(!!(c&&visible(c)))}const sv=st.sv;WALK.info(sv&&sv.search?`行动点 ${sv.ap}`:(sv&&sv.phase===EXPLORE&&WALK.loc()==='书房'?'勘查现场':''));
  WALK.sub(`<span class="dot ${P.on?'on':''}"></span>${sv?esc(PH[sv.phase].n):(P.on?'已连上主持人':'未连上主持人')}`);WALK.refresh()}
 function spotState(loc,sp){return (st.looked||[]).includes(loc+'|'+sp.n)?'done':''}  // 不提示哪里有线索，只标出自己看过的地方
 function spotTap(loc,sp){const sv=st.sv;{const k=loc+'|'+sp.n;st.looked=st.looked||[];if(!st.looked.includes(k)){st.looked.push(k);S.set('looked',st.looked)}if(WALK)WALK.refresh()}const say=(h,btn)=>sheet(`<h3>${esc(sp.n)}</h3>${h}<div class="row2"><button class="btn" data-sheet="x">${btn?'算了':'知道了'}</button>${btn?`<button class="btn red" data-sheet="go">${btn}</button>`:''}</div>`,k=>{if(k==='go')go()});
@@ -261,13 +266,15 @@ function player(){const r=role(),sv=st.sv;
 function mapOverlay(walking){const sv=st.sv;let h='<div class="mapbar">';
  if(!walking)h+=`<button class="chip gold" id="tohall">回前厅</button>`;
  if(sv&&sv.phase===EXPLORE&&st.place!=='书房')h+='<span class="chip gold">勘查现场：去书房看看</span>';
- if(sv&&sv.search)h+=`${walking?'':`<span class="chip gold">行动点 ${sv.ap}</span>`}<button class="chip" id="persons">搜身</button><button class="chip" id="loclist">地点列表</button>`;
+ if(sv&&sv.search)h+=`${walking?'':`<span class="chip gold">行动点 ${sv.ap}</span>`}<button class="chip" id="persons">搜身</button><button class="chip" id="asknpc">问下人</button><button class="chip" id="loclist">地点列表</button>`;
  if(!walking&&(!sv||(!sv.search&&sv.phase!==EXPLORE)))h+='<span class="chip">点房间名可以走进去</span>';
  return h+'</div>'}
 function mapFallback(){const sv=st.sv;let h=`<div class="grp">平面图</div><div class="maps">${D.maps.map(m=>`<button data-map="${m.id}"><img src="maps/${m.id}.jpg" alt="${esc(m.name)}" loading="lazy"><span>${esc(m.name)}</span></button>`).join('')}</div>`;
- if(sv&&sv.search)h+=`<div class="grp">搜证<small>剩 ${sv.ap} 点</small></div>`+locRows()+personRows();return h}
+ if(sv&&sv.search)h+=`<div class="grp">搜证<small>剩 ${sv.ap} 点</small></div>`+locRows()+personRows()+(D.pub.npc&&D.pub.npc.length?`<div class="grp">问下人<small>每问 1 点，回答只给你</small></div>`+askRows():'');return h}
 function locRows(){const sv=st.sv;const locs=[...new Set(D.cards.filter(c=>c.round===2&&!c.public&&c.loc!=='随身物品').map(c=>c.loc))];
  return locs.map(l=>`<div class="row loc"><span class="t">${esc(l)}<small>${locLeft(l)?'':'已经翻遍了'}</small></span><button class="pill" data-search="${esc(l)}" ${sv.ap<1||!locLeft(l)?'disabled':''}>搜</button></div>`).join('')}
+function askRows(){const sv=st.sv,N=(D.pub.npc||[]),mine={};(sv.ans||[]).forEach(x=>mine[x.i]=x.a);
+ return N.map((n,i)=>`<div class="row loc"><span class="t">${esc(n.who)}：${esc(n.q)}<small>${mine[i]?esc(mine[i]):((sv.asked||[]).includes(String(i))?'已经有人问过了':'')}</small></span>${mine[i]||(sv.asked||[]).includes(String(i))?'':`<button class="pill" data-ask="${i}" ${sv.ap<1?'disabled':''}>问</button>`}</div>`).join('')}
 function personRows(){const sv=st.sv;return D.roles.filter(x=>x.id!==st.role).map(x=>`<div class="row loc"><span class="t">${esc(x.name)}<small>${sv.persons.includes(x.id)?'已被搜过':''}</small></span><button class="pill" data-person="${x.id}" ${sv.ap<2||sv.persons.includes(x.id)?'disabled':''}>搜身</button></div>`).join('')}
 function clueList(){let h='';const sv=st.sv;
  [1,2,3].forEach(n=>{const got=D.cards.filter(c=>c.round===n&&!c.public&&visible(c));const all=D.cards.filter(c=>c.round===n&&!c.public).length;
@@ -316,9 +323,12 @@ function codeBox(id){return `<div class="code"><input id="${id}" inputmode="nume
 function bindAct(){
  app.querySelectorAll('[data-search]').forEach(b=>b.onclick=()=>{if(send({t:'search',loc:b.dataset.search}))st.expect=1});
  app.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>{if(send({t:'search',person:b.dataset.person}))st.expect=1});
+ app.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>send({t:'ask',i:+b.dataset.ask}));
  const th=$('tohall');if(th)th.onclick=()=>{st.place='前厅';S.set('place','前厅');render()};
  const ps=$('persons');if(ps)ps.onclick=()=>{sheet(`<h3>搜身</h3><p class="fine">搜一个人花 2 点，每人整局只能被搜一次。</p>${personRows()}<div class="row2"><button class="btn" data-sheet="x">关上</button></div>`);
   $('sheet').querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>{$('sheet').classList.remove('on');if(send({t:'search',person:b.dataset.person}))st.expect=1})};
+ const an=$('asknpc');if(an)an.onclick=()=>{sheet(`<h3>问下人</h3><p class="fine">花 1 点问一个问题，回答只给你。每个问题整局只答一次，问过的别人就不能再问了。</p><div style="max-height:55vh;overflow:auto">${askRows()}</div><div class="row2"><button class="btn" data-sheet="x">关上</button></div>`);
+  $('sheet').querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>{$('sheet').classList.remove('on');send({t:'ask',i:+b.dataset.ask})})};
  const ll=$('loclist');if(ll)ll.onclick=()=>{sheet(`<h3>地点</h3><p class="fine">走进房间点具体的地方搜，更像真的；也可以在这里直接搜，会按顺序翻到下一张。</p><div style="max-height:50vh;overflow:auto">${locRows()}</div><div class="row2"><button class="btn" data-sheet="x">关上</button></div>`);
   $('sheet').querySelectorAll('[data-search]').forEach(b=>b.onclick=()=>{$('sheet').classList.remove('on');if(send({t:'search',loc:b.dataset.search}))st.expect=1})};
  const v=$('vote');if(v)v.onclick=()=>send({t:'vote',a:$('va').value,b:$('vb').value,c:$('vc').value})}
@@ -330,6 +340,8 @@ function cardHTML(c,x){let extra='';
  if(x.map){const a=asset(c.id);if(a)extra+=`<button class="imgbtn" data-zimg="${c.id}"><img src="${a.img}" alt="露台鞋印图"><span>点开放大</span></button>`}
  if(x.puzzle)extra+=`<p class="note">碎纸在「机关 · 拼残信」里，主持人发布后可以拼。</p>`;
  if(x.lock)extra+=`<p class="note">铜锁在「机关 · 铁盒铜锁」里，主持人发布后可以试。</p>`;
+ if(x.maziRows)extra+=`<div class="mz">${x.maziRows.map(l=>`<p>${esc(l)}</p>`).join('')}</div><p class="note">${st.role==='01'?'这些码子你一眼就认得。':'这些是商号码子，你看不懂。账房的人认得。'}</p>`;
+ const mm=mem()[c.id];if(mm)extra+=`<p class="memo">你想起：${esc(mm)}</p>`;
  const stamp=c.loc==='随身物品'?'身':STAMP[c.round];
  return `<div class="slip card"><div class="stamp">${stamp}</div><div class="meta">${c.id}${c.loc?' · '+esc(c.loc):''}</div><h3>${esc(x.title)}</h3>${x.html}${extra}<div class="foot">沈公馆 · 腊月廿三夜</div></div>`}
 function showCard(id){const c=cardById(id),x=card(c);if(!x)return;
@@ -384,8 +396,11 @@ function games(){const o=owned();let h='',any=false;
   h+=`<div class="grp">拼残信<small>${ok?'已拼好':(A?'拖动碎片，轻点转向':'点两片交换位置')}</small></div>`+(A?`<p class="fine">纸篓里捡出来的八片碎纸，边上都烧焦了。拼对的地方会自动吸住。</p><div id="pzph"></div>`+(ok?text:''):(ok?text:`<div class="tiles">${st.puzzle.map((v,i)=>`<button data-t="${i}">${esc(Pz[v])}</button>`).join('')}</div>`))}
  if(released('powder')&&o.some(z=>z.c.round>=2)){any=true;const sm=o.filter(z=>z.x.sample);
   h+=`<div class="grp">药粉比对<small>手里有 ${sm.length} 份样本</small></div><div class="slip">${D.pub.bencao}</div>`+
-  (sm.length?sm.map(z=>{const s=z.x.sample;return `<div class="row"><span class="id">样本${s.id}</span><span class="t">${esc(s.from)}<small>颜色：${esc(s.color)}${st.tasted[s.id]?' · 舌感：'+esc(s.taste):''}</small></span><button class="pill" data-taste="${s.id}">尝</button></div>`}).join(''):'<p class="fine">搜到带样本的卡以后，这里能尝。</p>')}
- if(released('mazi')&&o.some(z=>z.x.mazi)){any=true;h+=`<div class="grp">商号码子</div><div class="slip">${maziTable()}<p class="meta">对照小册子前几页抄录的年份和数目。</p></div>`}
+  (sm.length?sm.map(z=>{const s=z.x.sample;return `<div class="row"><span class="id">样本${s.id}</span><span class="t">${esc(s.from)}<small>颜色：${esc(s.color)}${st.tasted[s.id]?' · 舌感：'+esc(s.taste):''}</small></span><button class="pill" data-taste="${s.id}">尝</button></div>`}).join(''):'<p class="fine">搜到带样本的卡以后，这里能尝。</p>')+
+  (sm.some(z=>st.tasted[z.x.sample.id])?`<div class="grp">配一配<small>尝过的样本，对着本草摘页定个名</small></div>`+sm.filter(z=>st.tasted[z.x.sample.id]).map(z=>{const s=z.x.sample,v=(st.match||{})[s.id]||'';
+   return `<div class="row"><span class="id">样本${s.id}</span><select class="msel" data-match="${s.id}"><option value="">——</option>${[['hui','回春散'],['wu','川乌'],['pi','砒石'],['da','大黄'],['mix','回春散里掺了川乌']].map(([k,n])=>`<option value="${k}" ${v===k?'selected':''}>${n}</option>`).join('')}</select></div>`}).join('')+
+   `<button class="btn" id="chkmatch">对一对</button><div class="msg" id="matchm"></div>`:'')}
+ if(released('mazi')&&(st.role==='01'||o.some(z=>z.x.mazi))){any=true;h+=st.role==='01'?`<div class="grp">商号码子</div><div class="slip">${maziTable()}<p class="meta">你在账房二十多年，这些码子一看就认得。小册子在谁手里，谁会来找你。</p></div>`:`<div class="grp">商号码子</div><p class="fine">小册子上的年份和数目是商号码子，你看不懂。账房里的人认得，去问沈二老爷。</p>`}
  return any?h:`<div class="lock">还没有可以动手的机关。<br><span class="fine">主持人发布以后，这里会出现铜锁、残信、药粉比对这些。</span></div>`}
 function maziTable(){return '<p>〡1 〢2 〣3 〤4 〥5 〦6 〧7 〨8 〩9 〇0 十10</p>'}
 function bindGames(){const wv=[0,0,0,0];
@@ -396,7 +411,11 @@ function bindGames(){const wv=[0,0,0,0];
   else{st.tries++;S.set('tries',st.tries);$('lockm').textContent=`${cn}，没开。还能试 ${Math.max(0,3-st.tries)} 次。`;LOCK&&LOCK.fail();if(st.tries>=3)setTimeout(render,1400)}};
  const pp=$('pzph');if(pp){const el=puzzleEl();if(el){pp.replaceWith(el);PZfit&&PZfit()}}
  let sel=null;app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const i=+b.dataset.t;if(sel===null){sel=i;b.classList.add('sel')}else{const p=st.puzzle;[p[sel],p[i]]=[p[i],p[sel]];sel=null;S.set('puzzle',p);render()}});
- app.querySelectorAll('[data-taste]').forEach(b=>b.onclick=()=>{st.tasted[b.dataset.taste]=1;S.set('tasted',st.tasted);render()})}
+ app.querySelectorAll('[data-taste]').forEach(b=>b.onclick=()=>{st.tasted[b.dataset.taste]=1;S.set('tasted',st.tasted);render()});
+ app.querySelectorAll('[data-match]').forEach(el=>el.onchange=()=>{st.match=Object.assign({},st.match||{},{[el.dataset.match]:el.value});S.set('match',st.match)});
+ const cm=$('chkmatch');if(cm)cm.onclick=()=>{const sm=owned().filter(z=>z.x.sample&&st.tasted[z.x.sample.id]),m=st.match||{};const done=sm.filter(z=>m[z.x.sample.id]);
+  if(!done.length)return $('matchm').textContent='先给样本定个名。';const ok=done.filter(z=>m[z.x.sample.id]===z.x.sample.kind).length;
+  $('matchm').textContent=ok===done.length?(done.length===sm.length?`${done.length} 份都对上了。`:`定了名的 ${done.length} 份都对上了。`):`${done.length} 份里对上了 ${ok} 份。`}}
 
 /* ======================= 页面：主持人 ======================= */
 function hostLogin(){useStage('home');app.innerHTML=`<div class="top"><div class="who">主持人<small>输入主持人密码</small></div><button class="pill" data-go="home">返回</button></div>
@@ -467,9 +486,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-car
  if(d.zimg){const a=asset(d.zimg);if(a)showImg('露台鞋印图',a.img);return}
  if(d.z){document.querySelector('#zm img').style.setProperty('--z',d.z);return}
  if(d.code){const i=$(d.code);const m=tryCode(i.value);$(d.code+'m').textContent=m.msg;i.value='';if(m.n||m.a3)setTimeout(render,700)}});
-window.HCJ={lock:()=>LOCK,asset:id=>asset(id),walk:()=>WALK,map:()=>MAP,st};
+window.HCJ={P:()=>P,_t:()=>({H,hostMsg,stateFor,onHost,showCard,render,APPV}),lock:()=>LOCK,asset:id=>asset(id),walk:()=>WALK,map:()=>MAP,st};
 const hr=(location.hash.match(/^#r(\d{4})$/)||[])[1];if(hr&&!st.host){st.room=hr;S.set('room',hr)}
-fetch('data.json?v=26').then(r=>r.json()).then(d=>{D=d;
+fetch('data.json?v=27').then(r=>r.json()).then(d=>{D=d;
  if(st.host){const t=dec(D.host,st.host);if(t)HD=JSON.parse(t);else{st.host=null}}
  if(st.role&&!st.host)joinRoom();render()}).catch(()=>{app.innerHTML='<div class="hero"><p>数据没加载出来，刷新试试。</p></div>'});
 render();

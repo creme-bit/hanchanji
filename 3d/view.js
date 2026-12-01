@@ -3,7 +3,7 @@ const V3 = {};
 (function () {
   let loading = null;
   function load(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
-  V3.ready = () => loading || (loading = (async () => { for (const f of ['three.min.js', 'gltf.min.js', 'look.js', 'textures.js', 'models.js', 'scene.js', 'nodes.js', 'pano.js']) await load('3d/' + f + (/^(models|scene|textures|look|nodes|pano)/.test(f) ? '?v=41' : '')); })());
+  V3.ready = () => loading || (loading = (async () => { for (const f of ['three.min.js', 'gltf.min.js', 'look.js', 'textures.js', 'models.js', 'scene.js', 'nodes.js', 'pano.js']) await load('3d/' + f + (/^(models|scene|textures|look|nodes|pano)/.test(f) ? '?v=42' : '')); })());
   V3.ok = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
 
   /* ------------------------------------------------------------ 立体图 */
@@ -427,7 +427,7 @@ const V3 = {};
   }
   const WOODS = new Set(['#6b4128', '#3f2516', '#9a6a42', '#4a2e1c', '#8a5a36', '#b88a5a', '#5a3a24', '#4a261a', '#5a2e1e', '#6b4a2e', '#3a1f12', '#5a3420', '#7a5a3a']);
   /* ---------- 写实模型（Poly Haven, CC0） ---------- */
-  const GL = {}; let gltfLoader = null; V3.onModel = null;
+  const GL = {}; let gltfLoader = null; const PRINTS = []; V3.onModel = null;
   function gload(id) {
     if (!gltfLoader) gltfLoader = new THREE.GLTFLoader();
     return GL[id] || (GL[id] = new Promise((ok, no) => gltfLoader.load('3d/models/' + id + '.glb', g => {
@@ -1915,6 +1915,16 @@ const V3 = {};
     [[ROOMS1, 0], [ROOMS2, F2]].forEach(([R, y0]) => R.forEach(([x, z]) => { const k = DIM[x + ',' + z] ?? 1; const l = new THREE.PointLight(0xfff1e6, 54 * k, 32, 1.6); l.position.set(x, y0 + IH - 4.2, z); s.add(l); }));
     { const l = new THREE.PointLight(0xffe2b8, 22, 12, 1.5); l.position.set(71.8, F2 + 4.3, 75.9); s.add(l); }
     // 人物（模型面朝 +x，faceY 让它转向）：老号门口的老李、前院车夫、前院巡夜的老周、厨房厨娘——都站在各自的标志下
+    // 露台积灰里的两组鞋印：只有搜到 R2-07 的人看得见（自己留意到了）
+    { const g = new THREE.Group(); g.visible = false; g.userData.nomerge = 1; g.userData.nocol = 1; PRINTS.push(g); s.add(g);
+      const geo = new THREE.CircleGeometry(0.5, 14); geo.rotateX(-Math.PI / 2);
+      const mW = new THREE.MeshBasicMaterial({ color: 0xb9b1a0, transparent: true, opacity: 0.32, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+      const mE = new THREE.MeshBasicMaterial({ color: 0xc4bcab, transparent: true, opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
+      const walk = (x0, z0, x1, z1, m, sx, sz, y) => { const n = Math.floor(Math.hypot(x1 - x0, z1 - z0) / 1.7), a = Math.atan2(x1 - x0, z1 - z0);
+        for (let i = 0; i <= n; i++) { const t = i / n, side = i % 2 ? 1 : -1, x = x0 + (x1 - x0) * t + Math.cos(a) * 0.3 * side, z = z0 + (z1 - z0) * t - Math.sin(a) * 0.3 * side;
+          const p = new THREE.Mesh(geo, m); p.scale.set(sx, 1, sz); p.rotation.y = a; p.position.set(x, F2 + y, z); g.add(p); } };
+      walk(21.5, 91.4, 92.5, 91.6, mW, 0.3, 0.8, 0.035); walk(92.5, 92.4, 21.5, 92.2, mW, 0.3, 0.8, 0.035);   // 西组：卧房南窗 ⇄ 落地窗，软缎窄头
+      walk(128, 92.0, 92.5, 91.9, mE, 0.42, 0.95, 0.045); walk(92.5, 92.8, 128, 92.9, mE, 0.42, 0.95, 0.045); }   // 东组：空客房南窗 ⇄ 落地窗，平头布鞋，后到，压在西组上
     avatar(s, -9.5, 0, 20.5, Math.PI, { ai: 'laoli', aiH: 5.2 });
     avatar(s, -23, 0, 12.4, -Math.PI / 2, { ai: 'huoji' });   // 伙计站在柜台后面，面朝门口
     avatar(s, 70.5, 0, 101.5, Math.PI * 0.75, { ai: 'chefu' });
@@ -2123,7 +2133,7 @@ const V3 = {};
       { n: '妆奁', at: [102.6, 4.6, 67.7], r2: ['R2-13'], t: '一只紫檀妆奁。' },
       { n: '绣鞋', at: [95, 0.4, 76.6], r2: ['R2-13'], t: '床边一双绣鞋。' },
       { n: '衣柜', at: [88.5, 5, 68.2], r2: ['R2-14'], t: '衣柜里挂着几件旗袍。' },
-      { n: '床', at: [98.75, 3, 82.9], t: '床褥铺得平平整整。' },
+      { n: '枕头', at: [98.75, 3, 82.9], r2: ['R2-31'], t: '床褥铺得平平整整，枕头摸着有一处发硬。' },
     ],
     '老号（公馆后门外三十步）': [
       { n: '柜台', at: [-16, 4, 17], r2: ['R2-15'], t: '柜台上一本取药簿。' },
@@ -2342,6 +2352,7 @@ const V3 = {};
     };
     self.peerGone = id => { const p = PEERS.get(id); if (!p) return; if (p.g && p.g.parent) p.g.parent.remove(p.g); p.lab.remove(); PEERS.delete(id); need = true; };
     self.resend = () => { sentKey = ''; lastSent = 0; };
+    self.prints = on => { PRINTS.forEach(g => { if (g.visible !== !!on) { g.visible = !!on; need = true; } }); };
     /* ---------- 声音：雨、虫鸣随室内外变化；座钟靠近才响；脚步（他人脚步有上限）；开门、翻看线索 ---------- */
     const SND = (() => {
       let ctx = null, master = null, on = true, ready = false; const B = {};
