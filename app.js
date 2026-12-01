@@ -68,7 +68,7 @@ function hostStart(){hsInit();keepAwake();if(H.peer)return;
  H.peer.on('open',()=>{render()});
  H.peer.on('error',e=>{if(e.type==='unavailable-id'){H.peer.destroy();H.peer=null;st.room='';S.set('room','');hostStart()}else{toast('连接出错：'+e.type);}});
  H.peer.on('disconnected',()=>{setTimeout(()=>H.peer&&!H.peer.destroyed&&H.peer.reconnect(),2000)});
- H.peer.on('connection',c=>{H.conns.set(c.peer,{c,role:null});
+ H.peer.on('connection',c=>{H.conns.set(c.peer,{c,role:null,last:Date.now()});
   c.on('data',d=>hostMsg(c,d));c.on('close',()=>{const x=H.conns.get(c.peer);H.conns.delete(c.peer);if(x&&x.role&&![...H.conns.values()].some(y=>y.role===x.role))[...H.conns.values()].forEach(y=>{try{y.c.send({t:'gone',id:x.role})}catch(e){}});render()})})}
 function connOf(role){return [...H.conns.values()].filter(x=>x.role===role)}
 function stateFor(role){const s=H.s,ph=PH[s.phase];
@@ -76,10 +76,15 @@ function stateFor(role){const s=H.s,ph=PH[s.phase];
  const msgs=s.msgs.filter(m=>m.to==='all'||m.to===role||m.from===role).map(m=>Object.assign({},m,m.card&&m.from!==role?{code:HD.codes[m.card]}:{}));
  return {t:'state',phase:s.phase,pub:s.pub,mine,ap:s.ap[role]??0,search:!!ph.search,vote:!!ph.vote,myVote:s.votes[role]||null,tally:ph.reveal?tallyVotes():null,
   taken:Object.keys(s.ledger),persons:Object.keys(s.persons),games:s.games,r1rel:s.r1rel,msgs,gid:s.gid,v:APPV}}
+// 联机保活：主持人每 3 秒把各人最新位置再广播一遍（丢了一包也能补上），20 秒没动静的连接视为掉线
+setInterval(()=>{if(!H.peer)return;const now=Date.now(),L=[...H.conns.values()];
+ L.forEach(x=>{if(x.last&&now-x.last>20000){try{x.c.close()}catch(e){}}});
+ L.forEach(x=>{if(!x.role)return;L.forEach(y=>{if(y!==x&&y.pos&&y.role!==x.role)try{x.c.send(y.pos)}catch(e){}})})},3000);
 function push(role){connOf(role).forEach(x=>{try{x.c.send(stateFor(role))}catch(e){}})}
 function pushAll(){hsSave();[...H.conns.values()].forEach(x=>{if(x.role)try{x.c.send(stateFor(x.role))}catch(e){}});render()}
 const DEEP={'R2-10':'R2-09'};
-function hostMsg(c,d){const x=H.conns.get(c.peer);if(!x||!d||typeof d!=='object')return;
+function hostMsg(c,d){const x=H.conns.get(c.peer);if(!x||!d||typeof d!=='object')return;x.last=Date.now();
+ if(d.t==='ping'){try{c.send({t:'pong'})}catch(e){}return}
  if(d.t==='hello'&&D.roles.some(r=>r.id===d.role)){x.role=d.role;x.v=d.v||0;push(d.role);[...H.conns.values()].forEach(y=>{if(y!==x&&y.pos&&y.role!==x.role)try{c.send(y.pos)}catch(e){}});render();return}
  const who=x.role;if(!who)return;
  if(d.t==='pos'){const p={t:'pos',id:who,name:roleName(who),f:d.f===2?2:1,x:+d.x||0,z:+d.z||0,g:+d.g||0,yaw:+d.yaw||0,loc:String(d.loc||'').slice(0,30)};x.pos=p;[...H.conns.values()].forEach(y=>{if(y!==x&&y.role&&y.role!==who)try{y.c.send(p)}catch(e){}});return}   // 在宅子里走动：转给其他人
@@ -123,12 +128,16 @@ function joinRoom(){if(!st.room||!st.role||P.peer)return;if(typeof Peer==='undef
  P.peer.on('error',e=>{if(e.type==='peer-unavailable'){P.on=false;render();retry()}});
  P.peer.on('disconnected',()=>{setTimeout(()=>P.peer&&!P.peer.destroyed&&P.peer.reconnect(),2000)})}
 function dial(){const c=P.peer.connect('hanchanji-'+st.room,{reliable:true});P.conn=c;
- c.on('open',()=>{P.on=true;c.send({t:'hello',role:st.role,v:APPV});render()});
+ c.on('open',()=>{P.on=true;P.last=Date.now();c.send({t:'hello',role:st.role,v:APPV});if(WALK&&WALK.resend)WALK.resend();render()});
  c.on('data',onHost);c.on('close',()=>{P.on=false;render();retry()})}
+function redial(){try{P.conn&&P.conn.close()}catch(e){}P.on=false;render();if(P.peer&&!P.peer.destroyed){if(P.peer.disconnected)try{P.peer.reconnect()}catch(e){}dial()}}
+// 玩家端保活：每 3 秒 ping 一次；10 秒收不到主持人任何消息就重连（手机切后台回来、网络抖动都能自己恢复）
+setInterval(()=>{if(!P.peer||!P.conn)return;if(P.on){try{P.conn.send({t:'ping'})}catch(e){}if(Date.now()-(P.last||0)>10000)redial()}},3000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&P.peer&&P.conn&&(!P.on||Date.now()-(P.last||0)>5000))redial()});
 function retry(){clearTimeout(P.timer);P.timer=setTimeout(()=>{if(P.peer&&!P.peer.destroyed&&!P.on)dial()},4000)}
 function leaveRoom(){try{P.peer&&P.peer.destroy()}catch(e){}P.peer=null;P.on=false}
 const PEERS={};
-function onHost(d){if(!d||typeof d!=='object')return;
+function onHost(d){P.last=Date.now();if(!d||typeof d!=='object'||d.t==='pong')return;
  if(d.t==='pos'){if(d.id===st.role)return;PEERS[d.id]=d;if(WALK&&WALK.peer)WALK.peer(d.id,d);return}
  if(d.t==='gone'){delete PEERS[d.id];if(WALK&&WALK.peerGone)WALK.peerGone(d.id);return}
  if(d.t==='msg'){toast(String(d.m));return}

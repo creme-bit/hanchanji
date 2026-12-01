@@ -3,7 +3,7 @@ const V3 = {};
 (function () {
   let loading = null;
   function load(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
-  V3.ready = () => loading || (loading = (async () => { for (const f of ['three.min.js', 'gltf.min.js', 'look.js', 'textures.js', 'models.js', 'scene.js', 'nodes.js', 'pano.js']) await load('3d/' + f + (/^(models|scene|textures|look|nodes|pano)/.test(f) ? '?v=40' : '')); })());
+  V3.ready = () => loading || (loading = (async () => { for (const f of ['three.min.js', 'gltf.min.js', 'look.js', 'textures.js', 'models.js', 'scene.js', 'nodes.js', 'pano.js']) await load('3d/' + f + (/^(models|scene|textures|look|nodes|pano)/.test(f) ? '?v=41' : '')); })());
   V3.ok = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
 
   /* ------------------------------------------------------------ 立体图 */
@@ -1768,6 +1768,9 @@ const V3 = {};
             for (let i = 0; i < v.length; i += 4) { q.fromArray(v, i).premultiply(fix).toArray(v, i); } } }); });
       aiCalm(m, gl.animations, o.swing);
       aiStill(gl.animations.find(c => c.name === 'idle'));
+      if (o.wrist) { const cq = new THREE.Quaternion().setFromEuler(new THREE.Euler(o.wrist * Math.PI / 180, 0, 0)), q = new THREE.Quaternion();   // 原模型手腕外翻：往里收一点，手心朝腿
+        ['Left', 'Right'].forEach(sd => { const b = m.getObjectByName('mixamorig' + sd + 'Hand'); if (b) b.quaternion.multiply(cq); });
+        gl.animations.forEach(c => c.tracks.forEach(t => { if (!/Hand\.quaternion$/.test(t.name)) return; const v = t.values; for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).multiply(cq).toArray(v, i); })); }
       const mixer = new THREE.AnimationMixer(m), A = n => clips[n] ? mixer.clipAction(clips[n]) : null;
       const idle = A('idle'), walk = A('walk');
       if (idle) { idle.play(); idle.time = Math.random() * 3; }
@@ -1789,7 +1792,7 @@ const V3 = {};
     anims.forEach(c => c.tracks.forEach(t => {
       const mt = /(Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase)\.quaternion$/.exec(t.name); if (!mt) return;
       const b = m.getObjectByName(t.name.replace(/\.quaternion$/, '')); if (!b) return;
-      const kk = /(ForeArm|Hand)$/.test(mt[1]) ? Math.min(k, 0.15) : /(Leg|Foot|ToeBase)$/.test(mt[1]) ? 0.7 : k;   // 肘、腕几乎不弯，步子收一点：衣服不被扯开
+      const kk = (mt[1] === 'Hand' || mt[1] === 'ForeArm') ? 0 : /(Leg|Foot|ToeBase)$/.test(mt[1]) ? 0.7 : k;   // 肘、腕几乎不弯，步子收一点：衣服不被扯开
       const r = b.quaternion.clone(), v = t.values;
       for (let i = 0; i < v.length; i += 4) { q.fromArray(v, i); r.clone().slerp(q, kk).toArray(v, i); }
     }));
@@ -2312,15 +2315,15 @@ const V3 = {};
     function sendPos(now) {
       if (!self.onMove || !cur || now - lastSent < 220) return;
       const k = floor + ',' + (pos.x / K).toFixed(1) + ',' + (pos.z / K).toFixed(1) + ',' + yaw.toFixed(1);
-      if (k === sentKey) return; sentKey = k; lastSent = now;
+      if (k === sentKey && now - lastSent < 2000) return; sentKey = k; lastSent = now;   // 站着不动也每 2 秒报一次位置
       self.onMove({ f: floor, x: +(pos.x / K).toFixed(2), z: +(pos.z / K).toFixed(2), g: +ground.toFixed(2), yaw: +yaw.toFixed(3), loc });
     }
     /* ---------- 其他玩家：人物模型 + 名牌，位置平滑插值，走路摆腿 ---------- */
     const OUTFIT = {
       '01': { ai: 'zhongheng', mh: 'm_mid', top: '#3a3328', vest: '#18160f', gown: 1, hat: 'gua', glasses: true }, '02': { ai: 'shuyi', swing: 0.06, mh: 'f_mid', top: '#cfcac0', bottom: '#2b2b30', bun: 1, h: 2.45 },
-      '03': { ai: 'jingxing', mh: 'm_young', top: '#2d3340', bottom: '#2d3340' }, '04': { ai: 'xuezhi', mh: 'f_mid', top: '#4a2430', gown: 1, bun: 1, h: 2.42 },
+      '03': { ai: 'jingxing', mh: 'm_young', top: '#2d3340', bottom: '#2d3340' }, '04': { ai: 'xuezhi', wrist: -20, mh: 'f_mid', top: '#4a2430', gown: 1, bun: 1, h: 2.42 },
       '05': { ai: 'ziqian', mh: 'm_mid', top: '#3c3a36', vest: '#121110', gown: 1, hat: 'gua', mustache: 1 }, '06': { ai: 'luminyuan', mh: 'm_young', top: '#2f3a44', gown: 1 },
-      '07': { ai: 'bailu', swing: 0.12, mh: 'f_young', top: '#7a1e2a', gown: 1, bun: 1, h: 2.42 }, '08': { ai: 'fujingting', mh: 'm_old', top: '#2a2622', vest: '#3a2a18', gown: 1, mustache: 1, glasses: true },
+      '07': { ai: 'bailu', swing: 0.12, wrist: -20, mh: 'f_young', top: '#7a1e2a', gown: 1, bun: 1, h: 2.42 }, '08': { ai: 'fujingting', mh: 'm_old', top: '#2a2622', vest: '#3a2a18', gown: 1, mustache: 1, glasses: true },
       '09': { ai: 'wenyan', mh: 'm_young', top: '#57503f', bottom: '#38322c', glasses: true }, '10': { ai: 'sumanqing', swing: 0.12, mh: 'f_young', top: '#34404a', gown: 1, bun: 1, h: 2.44 },
     };
     const NOANIM = /noanim/.test(location.search);   // 测试用：人物不动画，截图不卡
@@ -2338,6 +2341,7 @@ const V3 = {};
       p.tx = d.x; p.tz = d.z; p.tg = typeof d.g === 'number' ? d.g : (f === 2 ? F2 : 0); p.tyaw = d.yaw || 0; p.lab.textContent = d.name || id; placePeer(p); need = true;
     };
     self.peerGone = id => { const p = PEERS.get(id); if (!p) return; if (p.g && p.g.parent) p.g.parent.remove(p.g); p.lab.remove(); PEERS.delete(id); need = true; };
+    self.resend = () => { sentKey = ''; lastSent = 0; };
     /* ---------- 声音：雨、虫鸣随室内外变化；座钟靠近才响；脚步（他人脚步有上限）；开门、翻看线索 ---------- */
     const SND = (() => {
       let ctx = null, master = null, on = true, ready = false; const B = {};
