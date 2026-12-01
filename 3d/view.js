@@ -3,7 +3,7 @@ const V3 = {};
 (function () {
   let loading = null;
   function load(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
-  V3.ready = () => loading || (loading = (async () => { for (const f of ['three.min.js', 'gltf.min.js', 'look.js', 'textures.js', 'models.js', 'scene.js', 'nodes.js', 'pano.js']) await load('3d/' + f + (/^(models|scene|textures|look|nodes|pano)/.test(f) ? '?v=45' : '')); })());
+  V3.ready = () => loading || (loading = (async () => { for (const f of ['three.min.js', 'gltf.min.js', 'look.js', 'textures.js', 'models.js', 'scene.js', 'nodes.js', 'pano.js']) await load('3d/' + f + (/^(models|scene|textures|look|nodes|pano)/.test(f) ? '?v=46' : '')); })());
   V3.ok = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
 
   /* ------------------------------------------------------------ 立体图 */
@@ -1051,9 +1051,8 @@ const V3 = {};
       (COVER || M.covered)(s, 22, 66, 6, 3, 4.2); (COVER || M.covered)(s, 13, 47, 4, 4, 3.2); (COVER || M.covered)(s, 17.5, 47.5, 2, 2, 3.0, 0.4);
       (COVER || M.covered)(s, 4, 82, 3.2, 1.6, 7.2);
       { const r = mk(s, new THREE.CylinderGeometry(0.55, 0.55, 8, 14), cloth('#6a3a2a'), 27, 0.55, 75); r.rotation.x = Math.PI / 2; }
-      [[24, 52, 0.3], [25.6, 51.2, -0.2]].forEach(([x, z, r]) => { const g = G(x, 0, z, r); mk(g, new THREE.BoxGeometry(2.6, 3.4, 0.12), WD('#4a2a14'), 0, 1.7, 0).rotation.x = -0.18; });
       M.trunkBox(s, 6, 52, 4, 2.6, 2.2, 0.1); M.trunkBox(s, 6, 52, 3.4, 2.2, 1.6, -0.1, 2.2);
-      model(s, 'wooden_crate_01', 26, 0, 86.6, 0.5, 3); model(s, 'ceramic_vase_04', 2.2, 0, 64, 0, 2.6);
+      model(s, 'wooden_crate_01', 26, 0, 86.6, 0.5, 3); model(s, 'ceramic_vase_04', 2.2, 0, 64, 0, 4.94);
       // ================= 后廊 =================
       bench(48, 31.0, 0, 6);
       [[16, 37.4], [62, 37.4], [97, 37.4]].forEach(([x, z]) => { oilLamp(x, 6.4, z - 0.3, true); box(x, 6.2, z - 0.25, 0.9, 0.2, 0.6, WD('#4a2a14')); });
@@ -1069,19 +1068,19 @@ const V3 = {};
       { const g = G(116.8, 0, 39.9); g.userData.fixed = g.userData.nocol = 1; mk(g, new THREE.BoxGeometry(0.6, 3.6, 0.6), WD('#2a1208'), 0, 1.8, 0); mk(g, new THREE.SphereGeometry(0.4, 14, 10), IM.brass, 0, 3.9, 0); }
       frame(106.5, 7.0, 54, Math.PI / 2, 2.2, 1.6, 'land'); frame(123.5, 9.5, 46, -Math.PI / 2, 1.4, 1.8, 'photo');
       // ================= 下人房 =================
-            model(s, 'chinese_tea_table', 115, 0, 69.0, 0, 3.4); oilLamp(115, 2.25, 69.0, true); mug(114.4, 2.25, 69.5); thermos(115.7, 2.25, 69.6, 0x2a5a3a);
+            model(s, 'chinese_tea_table', 115, 0, 85.5, 0, 3.4); oilLamp(115, 2.25, 85.5, true); mug(114.4, 2.25, 86.0); thermos(115.7, 2.25, 86.1, 0x2a5a3a);   // 桌子挪到窗下，进门的路让出来
       washstand(107.4, 0, 86.8, 0.3);
       pegRail(111.6, 6.2, 64.4, 0, 8, [[-3, '#3a4a6a', 3.4], [-1.6, '#5a5a5a', 3.0], [1.2, '#2a2a3a', 3.6], [2.8, '#6a5a4a', 2.8]]);
       hat(115.2, 6.6, 64.8, null, true); shoes(110.8, 80.0, 0.1, '#1a1a1a'); shoes(120.6, 80.2, -0.2, '#2a2420');
-      model(s, 'chinese_stool', 117.5, 0, 82, 0.3, 2.6); model(s, 'wooden_bucket_01', 122.6, 0, 87.6, 0, 2.6);
+      model(s, 'chinese_stool', 112.6, 0, 84.6, 0.3, 2.6); model(s, 'wooden_bucket_01', 122.6, 0, 87.6, 0, 2.6);
       frame(123.6, 6.0, 80, -Math.PI / 2, 1.2, 1.8, 'poster');
       // ================= 厨房 =================
       // 灶上蒸笼、铁锅；灶边柴禾；墙上挂锅铲、竹篮、蒜辫辣椒串
       { [[140.7, 43.2], [146, 43.2]].forEach(([x, z], i) => { const g = G(x, 3.0, z); if (i === 0) { for (let k = 0; k < 3; k++) { mk(g, new THREE.CylinderGeometry(1.0, 1.0, 0.45, 20, 1, true), WD('#c8a86a'), 0, 0.3 + k * 0.46, 0); } mk(g, new THREE.CylinderGeometry(1.05, 1.05, 0.12, 20), WD('#b8985a'), 0, 1.7, 0); }
           else mk(g, new THREE.SphereGeometry(1.0, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), iron, 0, 0.6, 0); }); }
       M.logs(s, 136.2, 41.5, 2.6, 3.0, 1.8);
-      box(149.0, 6.4, 50, 0.12, 0.25, 8, WD('#4a2a14'));
-      [[47, 'ladle'], [48.5, 'spat'], [50, 'basket'], [52, 'garlic'], [53.3, 'chili']].forEach(([z, k]) => { const x = 148.5;
+      box(149.0, 6.4, 43, 0.12, 0.25, 8, WD('#4a2a14'));   // 挂杆挪到窗户南边那段实墙上
+      [[40, 'ladle'], [41.5, 'spat'], [43, 'basket'], [45, 'garlic'], [46.3, 'chili']].forEach(([z, k]) => { const x = 148.5;
         if (k === 'ladle') { const g = G(x, 6.3, z); mk(g, new THREE.CylinderGeometry(0.04, 0.04, 2.2, 6), WD('#7a5a3a'), 0, -1.1, 0); mk(g, new THREE.SphereGeometry(0.35, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), iron, 0, -2.2, 0); }
         else if (k === 'spat') { const g = G(x, 6.3, z); mk(g, new THREE.CylinderGeometry(0.04, 0.04, 2.0, 6), WD('#7a5a3a'), 0, -1.0, 0); mk(g, new THREE.BoxGeometry(0.05, 0.6, 0.5), iron, 0, -2.2, 0); }
         else if (k === 'basket') { const b = basket(x - 0.4, 4.6, z, 0.8); b.rotation.z = Math.PI / 2 - 0.2; }
@@ -1142,9 +1141,9 @@ const V3 = {};
       // ================= 二楼走廊 =================
       [[20, 52.6, 0, 'land'], [62, 52.6, 0, 'photo'], [88, 52.6, 0, 'land'], [141, 52.6, 0, 'photo'], [30, 59.4, Math.PI, 'photo'], [85, 59.4, Math.PI, 'land']]   /* 画框只挂在没门的墙段上 */.forEach(([x, z, r, k]) => frame(x, y + 6.4, z, r, k === 'land' ? 2.4 : 1.2, k === 'land' ? 1.6 : 1.5, k));
       [[30, 52.6, 0], [80, 52.6, 0], [120, 59.4, Math.PI], [70, 59.4, Math.PI]].forEach(([x, z, r]) => sconce(x, y + 6.6, z, r));
-      bench(88, 53.4, 0, 5, y); model(s, 'potted_plant_04', 104, y, 58.6, 0.3, 2.8); model(s, 'antique_ceramic_vase_01', 52, y, 53.2, 0, 3);
+      bench(88, 53.4, 0, 5, y); model(s, 'potted_plant_04', 104, y, 58.6, 0.3, 2.8); model(s, 'antique_ceramic_vase_01', 52, y, 53.2, 0, 5.7);
       // ================= 沈伯衡卧房 =================
-      canopy(10, 71.5, 14, 17, 0, '#ece4d4');       washstand(27.5, y, 87.6, 0.4); model(s, 'pot_enamel_01', 19.2, y, 82.5, 0, 2.4);
+      canopy(10, 71.5, 14, 17, 0, '#ece4d4');       washstand(27.5, y, 87.6, 0.4);
       { const g = G(48.6, y, 66.4); mk(g, lathe([[0.7, 0], [0.7, 0.08], [0.12, 0.2], [0.08, 6.4], [0.14, 6.5], [0, 6.7]], WD('#3a2010'), 14), 0, 0, 0); garment(g, 0.35, 6.0, 0.1, '#3a3a44', 4.6, 0.4); hat(48.9, y + 6.25, 66.2, '#2a2622'); }
       model(s, 'chinese_armchair', 30, y, 72, Math.PI / 2, 2.9); model(s, 'chinese_tea_table', 30, y, 75.5, Math.PI / 2, 3); model(s, 'tea_set_01', 30, y + 2.0, 75.5, 0, 2.2);
       { const T = y + 2.7; books(36.2, T, 81, 3, 0.3); model(s, 'vintage_oil_lamp', 44.6, T, 80.8, 0, 2.8); box(40.5, T, 81.2, 2.2, 0.15, 1.6, cloth('#e8dcc0'), 0.1); box(38.3, T, 82, 0.5, 0.5, 0.5, WD('#3a1a0c')); }
@@ -1262,8 +1261,7 @@ const V3 = {};
     // 书报架、痰盂、高脚花几、靠垫
     { const g = G(88.2, 0, 46.4, 0.4); [-0.5, 0.5].forEach(x => mk(g, new THREE.BoxGeometry(0.1, 1.8, 1.2), WD('#4a2a14'), x, 0.9, 0));
       mk(g, new THREE.BoxGeometry(1.0, 0.1, 1.2), WD('#4a2a14'), 0, 0.2, 0); [0.15, -0.15].forEach(z => { const p = mk(g, new THREE.BoxGeometry(0.85, 1.2, 0.04), cloth('#ddd2b8'), 0, 0.95, z); p.rotation.x = z * 0.8; }); }
-    model(s, 'pot_enamel_01', 99.6, 0, 55.6, 0.2, 2.2);
-    model(s, 'potted_plant_04', 104.3, 0, 40.8, 0.4, 3.2); model(s, 'ceramic_vase_02', 83.6, 0, 62.4, 0, 3);
+    model(s, 'potted_plant_04', 104.3, 0, 40.8, 0.4, 3.2); model(s, 'ceramic_vase_02', 83.6, 0, 62.4, 0, 5.7);
   }
   /* ---------- 前厅：照民国公馆厅堂实景加密陈设 ---------- */
   function hall(s) {
@@ -1313,7 +1311,7 @@ const V3 = {};
     hang(s, 'scroll', 81.4, 6.0, 64, -Math.PI / 2, null, 3.0, 4.6);
     // 西墙：对称一组，加博古小架
     model(s, 'chinese_cabinet', 31.6, 0, 58.5, Math.PI / 2, 3);
-    model(s, 'antique_ceramic_vase_01', 31.6, 0, 82.5, 0, 3.2);
+    model(s, 'antique_ceramic_vase_01', 31.6, 0, 82.5, 0, 6.08);
     // 壁灯：黄铜臂 + 磨砂玻璃罩
     const sconce = (x, z, ry) => { const g = G(x, 6.4, z, ry); mk(g, new THREE.BoxGeometry(0.5, 0.8, 0.12), IM.brass, 0, 0, 0);
       const a = mk(g, new THREE.CylinderGeometry(0.05, 0.05, 0.7, 8), IM.brass, 0, 0.1, 0.35); a.rotation.x = Math.PI / 2;
@@ -1333,7 +1331,6 @@ const V3 = {};
     { const g = G(71.5, 2.75, 87.4); mk(g, new THREE.CylinderGeometry(0.32, 0.32, 1.3, 16), new THREE.MeshStandardMaterial({ color: 0x9a3a2a, roughness: 0.4 }), 0, 0.65, 0);
       mk(g, new THREE.CylinderGeometry(0.2, 0.3, 0.2, 16), new THREE.MeshStandardMaterial({ color: 0xc8c8c0, metalness: 0.7, roughness: 0.3 }), 0, 1.38, 0); }
     model(s, 'tea_set_01', 73.5, 2.75, 87.4, 0.2, 2.2);
-    model(s, 'pot_enamel_01', 54.0, 0, 46.6, 0.2, 2.4);
     model(s, 'potted_plant_04', 78.5, 0, 87.6, 0.6, 3.0);
     // 入门处一架屏风挡着正厅（进门不直视主位）
     // 四只高花几，摆兰草、文竹
@@ -1342,7 +1339,7 @@ const V3 = {};
       [0, 1, 2, 3].forEach(k => { const a = k * Math.PI / 2 + Math.PI / 4; mk(g, new THREE.CylinderGeometry(0.08, 0.07, 3.6, 6), WD('#3a1a0c'), Math.cos(a) * 0.55, 1.8, Math.sin(a) * 0.55); });
       mk(g, new THREE.CylinderGeometry(0.62, 0.62, 0.1, 8), WD('#3a1a0c'), 0, 0.5, 0);
       model(g, i % 2 ? 'potted_plant_02' : 'potted_plant_04', 0, 3.67, 0, 0, i % 2 ? 2.4 : 2.0); });
-    model(s, 'antique_ceramic_vase_01', 44.5, 0, 87.6, 0, 3.0); model(s, 'ceramic_vase_04', 77.6, 0, 46.5, 0, 3.0);
+    model(s, 'antique_ceramic_vase_01', 44.5, 0, 87.6, 0, 5.7); model(s, 'ceramic_vase_04', 77.6, 0, 46.5, 0, 5.7);
     // 进门右手墙上：月份牌、穿衣镜
     { const c = cvs(200, 300, (q, w, h) => { const gr = q.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#e0d0a8'); gr.addColorStop(1, '#c0a070'); q.fillStyle = gr; q.fillRect(0, 0, w, h);
         q.fillStyle = '#7a2a1a'; q.fillRect(0, 0, w, 26); q.fillStyle = '#efe0b8'; q.font = '700 18px serif'; q.textAlign = 'center'; q.fillText('沈萬春堂 謹贈', w / 2, 19);
@@ -1418,7 +1415,6 @@ const V3 = {};
     // —— 地上：废纸篓旁的画缸、痰盂、炭盆 ——
     { const g = G(66, y, 86.5); mk(g, lathe([[0, 0], [0.75, 0], [0.85, 1.5], [0.8, 1.6], [0.7, 1.6], [0.7, 0.1], [0, 0.1]], new THREE.MeshStandardMaterial({ color: 0xdfe4e6, roughness: 0.25 })), 0, 0, 0);
       [[0.25, 0.1, 0.15], [-0.2, 0.2, -0.1], [0.05, -0.25, 0.08], [-0.25, -0.1, -0.2], [0.3, -0.2, 0.25]].forEach(([a, b, t]) => { const r = mk(g, new THREE.CylinderGeometry(0.12, 0.12, 2.4, 10), paper, a, 1.6, b); r.rotation.set(t, 0, a * 0.6); }); }
-    model(s, 'pot_enamel_01', 70.2, y, 81.3, 0.3, 2.4);
     { const g = G(87.5, y, 72.5); mk(g, lathe([[0, 0.9], [0.9, 0.9], [1.0, 1.4], [0.85, 1.5], [0, 1.2]], IM.brass), 0, 0, 0);
       [0, 2.1, 4.2].forEach(a => { const l = mk(g, new THREE.CylinderGeometry(0.06, 0.05, 1.0, 6), WD('#2a1608'), Math.cos(a) * 0.7, 0.5, Math.sin(a) * 0.7); });
       mk(g, new THREE.CircleGeometry(0.85, 20), new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 1 }), 0, 1.38, 0).rotation.x = -Math.PI / 2; }
@@ -1511,18 +1507,18 @@ const V3 = {};
       hang(s, 'plaque', 51.0, y + 8.9, 75.5, Math.PI / 2, '懸壺濟世', 7, 1.6);
       hang(s, 'scroll', 99.4, y + 6, 79, -Math.PI / 2);
       model(s, 'vintage_grandfather_clock_01', 98.2, y, 85.5, -Math.PI / 2, 3.2);
-      model(s, 'antique_ceramic_vase_01', 55.5, y, 87.5, 0, 3.4);
+      model(s, 'antique_ceramic_vase_01', 55.5, y, 87.5, 0, 6.46);
       model(s, 'ClassicConsole_01', 30, y, 53.7, 0, 3); model(s, 'brass_vase_01', 30, y + 2.85, 53.4, 0, 2.6);
       model(s, 'ornate_mirror_01', 49.3, y + 6.2, 70, -Math.PI / 2, 3.4);
       model(s, 'GothicCommode_01', 46.8, y, 70, -Math.PI / 2, 3);
       model(s, 'vintage_suitcase', 140, y, 72, -0.4, 2.8);
       const gr = M.group(s, 0, y, 0); M.carpet(gr, 24, 64, 46, 87, '#3a2a40', '#6b2a24', 0.04); M.carpet(gr, 18, 37, 47, 50, '#2b3b52', '#6b2a24', 0.04); M.carpet(gr, 58, 37, 86, 50, '#4a3a34', '#2b3b52', 0.04);
       model(s, 'brass_vase_03', 93.9, y + 2.2, 71.2, 0, 3); study(s, y);
-      model(s, 'ceramic_vase_04', 97, y, 87.5, 0, 3.2); model(s, 'ceramic_vase_02', 55.3, y + 7.6, 70, 0, 2.4); model(s, 'brass_pot_01', 55.3, y + 7.6, 81, 0, 2.4);
+      model(s, 'ceramic_vase_04', 97, y, 87.5, 0, 6.08); model(s, 'ceramic_vase_02', 55.3, y + 7.6, 70, 0, 2.4); model(s, 'brass_pot_01', 55.3, y + 7.6, 81, 0, 2.4);
       model(s, 'standing_picture_frame_01', 20.2, y + 2.15, 64.4, 0.6, 3); model(s, 'vintage_oil_lamp', 45, y + 2.7, 81.5, 0, 2.8);
-      model(s, 'jug_01', 46.8, y + 3.64, 68.6, -1.2, 3); model(s, 'treasure_chest', 10, y, 82.6, 0, 3); model(s, 'ceramic_vase_02', 3, y, 88, 0, 3.2);
+      model(s, 'jug_01', 46.8, y + 3.64, 68.6, -1.2, 3); model(s, 'treasure_chest', 10, y, 82.6, 0, 3); model(s, 'ceramic_vase_02', 3, y, 88, 0, 6.08);
       model(s, 'treasure_chest', 133, y, 78, 0.2, 3); model(s, 'treasure_chest', 133.5, y + 1.85, 78.2, 0.1, 2.8); model(s, 'wooden_crate_02', 112, y, 86, 1.4, 3); model(s, 'wooden_crate_01', 146, y, 86.5, -0.2, 3);
-      model(s, 'standing_picture_frame_01', 43, y + 2.62, 33.6, 0.5, 3); model(s, 'ceramic_vase_04', 3.5, y, 48, 0, 3);
+      model(s, 'standing_picture_frame_01', 43, y + 2.62, 33.6, 0.5, 3); model(s, 'ceramic_vase_04', 3.5, y, 48, 0, 5.7);
       model(s, 'brass_pot_01', 93, y + 2.62, 34.4, 0, 2.2); model(s, 'standing_picture_frame_01', 84, y + 2.62, 33.8, -0.4, 3); model(s, 'potted_plant_04', 104, y, 48, 0, 3.2);
       model(s, 'hanging_picture_frame_02', 75, y + 6.4, 52.65, 0, 3); model(s, 'hanging_picture_frame_02', 16, y + 6.4, 52.65, 0, 2.6);
       model(s, 'hanging_picture_frame_02', 30, y + 6.4, 59.35, Math.PI, 2.6); model(s, 'hanging_picture_frame_02', 85, y + 6.4, 59.35, Math.PI, 2.6);
@@ -1539,7 +1535,7 @@ const V3 = {};
       hang(s, 'scroll', 57, 5.4, 38.7, 0, null, 3.6, 5.0);
       model(s, 'vintage_grandfather_clock_01', 79.5, 0, 87.6, Math.PI, 3.2);
       model(s, 'antique_ceramic_vase_01', 50.5, 3.2, 40.4, 0, 2.4); model(s, 'antique_ceramic_vase_01', 63.5, 3.2, 40.4, 2, 2.4);
-      model(s, 'antique_ceramic_vase_01', 33.5, 0, 87, 0, 3.6); model(s, 'antique_ceramic_vase_01', 80.5, 0, 41, 1, 3.6);
+      model(s, 'antique_ceramic_vase_01', 33.5, 0, 87, 0, 6.84); model(s, 'antique_ceramic_vase_01', 80.5, 0, 41, 1, 6.84);
       model(s, 'vintage_cabinet_01', 100, 0, 39.6, 0, 3);
       model(s, 'fancy_picture_frame_01', 104.6, 7.0, 51, -Math.PI / 2, 4.2); parlor(s);
       model(s, 'ornate_mirror_01', 105.3, 6.0, 67.7, -Math.PI / 2, 3.4);
@@ -1550,9 +1546,9 @@ const V3 = {};
       model(s, 'vintage_oil_lamp', -16, 3.4, 23, 0, 3);
       M.carpet(s, 84, 66, 97, 80, '#3a2a40', '#6b2a24', 0.04); M.carpet(s, 4, 44, 26, 60, '#3a3430', '#4a2a20', 0.04);
       model(s, 'brass_pot_01', 33, 2.0, 72, 0, 2.6); model(s, 'brass_vase_02', 33, 2.0, 78, 0, 2.6);
-      model(s, 'brass_vase_03', 102.5, 3.05, 40.6, 0, 3); model(s, 'ceramic_vase_04', 104, 0, 62, 0, 3.2);
-      model(s, 'treasure_chest', 98.75, 0, 75.4, Math.PI, 3); model(s, 'jug_01', 100.6, 2.7, 68.4, 0.6, 3); model(s, 'ceramic_vase_02', 104.4, 0, 88, 0, 3);
-      model(s, 'wooden_crate_01', 20, 0, 85, 0.3, 3); model(s, 'brass_pot_01', 26, 0, 70, 0, 2.6);
+      model(s, 'brass_vase_03', 102.5, 3.05, 40.6, 0, 3); model(s, 'ceramic_vase_04', 104, 0, 62, 0, 6.08);
+      model(s, 'treasure_chest', 98.75, 0, 75.4, Math.PI, 3); model(s, 'jug_01', 100.6, 2.7, 68.4, 0.6, 3); model(s, 'ceramic_vase_02', 104.4, 0, 88, 0, 5.7);
+      model(s, 'wooden_crate_01', 20, 0, 85, 0.3, 3);
       model(s, 'planter_pot_clay', 50, 0, 32, 0, 3.4); model(s, 'planter_pot_clay', 96, 0, 32, 1, 3.4); model(s, 'wooden_bucket_01', 118, 0, 33, 0.6, 3);
       model(s, 'wooden_crate_02', 121.5, 0, 86, 0, 3); model(s, 'jug_01', 115, 3.0, 85, 1, 3);
       model(s, 'pot_enamel_01', 140.7, 3.1, 43.2, 0, 3.4); model(s, 'brass_pot_01', 146, 3.1, 43.2, 0, 2.8);
@@ -1789,7 +1785,7 @@ const V3 = {};
     }, undefined, e => { console.warn('ai avatar fallback', e); const p = g.parent; if (p) { p.remove(g); } });
   }
   // AI 模型的胳膊和身子是连在一起的：摆臂幅度收小，袖子才不会和衣身撕开（也更像那个年代的稳重步态）
-  function aiCalm(m, anims, k = 0.35) {
+  function aiCalm(m, anims, k = 0.18) {
     const q = new THREE.Quaternion();
     anims.forEach(c => c.tracks.forEach(t => {
       const mt = /(Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase)\.quaternion$/.exec(t.name); if (!mt) return;
@@ -1946,7 +1942,7 @@ const V3 = {};
     [1, 2].forEach(f => { const o2 = f === 1 ? 2 : 1; for (let i = cnt(FL[f], 'isPointLight'); i < cnt(FL[o2], 'isPointLight'); i++) { const d = new THREE.PointLight(0, 0, 1); d.userData.noscale = 1; s.add(d); FL[f].push(d); } });
     s.userData.FL = FL;
     if (V3._colRaw) s.userData.colStatic = { 1: V3._colRaw(s, 1), 2: V3._colRaw(s, 2) };   // 合批前把碰撞算好
-    mergeStatic(s);
+    if (!/nomerge/.test(location.search)) mergeStatic(s);
     return s;
   }
   /* 合批：把静止的零件按材质、按区域（18×18 一格、分上下层）合成一个网格，几千次绘制降到几百次 */
@@ -2059,8 +2055,8 @@ const V3 = {};
     ],
     '楼梯': [{ n: '楼梯', at: [113, 5, 46], t: '木楼梯，踩上去吱呀响。楼上的人听得见。' }],
     '下人房': [
-      { n: '铺盖', at: [110, 2.4, 74.5], t: '两张窄床，铺盖叠得方方正正。' },
-      { n: '木箱', at: [115, 3.4, 85], t: '下人的箱子，里面是换洗衣裳。' },
+      { n: '铺盖', at: [109.2, 2.4, 75.5], t: '两张窄床，铺盖叠得方方正正。' },
+      { n: '木箱', at: [121.5, 2.2, 86], t: '下人的箱子，里面是换洗衣裳。' },
     ],
     '沈景行房': [
       { n: '书架', at: [24.5, F2 + 4, 33], t: '几本洋文书，一叠乐谱。' },
@@ -2334,11 +2330,11 @@ const V3 = {};
     }
     /* ---------- 其他玩家：人物模型 + 名牌，位置平滑插值，走路摆腿 ---------- */
     const OUTFIT = {
-      '01': { ai: 'zhongheng', mh: 'm_mid', top: '#3a3328', vest: '#18160f', gown: 1, hat: 'gua', glasses: true }, '02': { ai: 'shuyi', swing: 0.06, mh: 'f_mid', top: '#cfcac0', bottom: '#2b2b30', bun: 1, h: 2.45 },
+      '01': { ai: 'zhongheng', mh: 'm_mid', top: '#3a3328', vest: '#18160f', gown: 1, hat: 'gua', glasses: true }, '02': { ai: 'shuyi', swing: 0.05, mh: 'f_mid', top: '#cfcac0', bottom: '#2b2b30', bun: 1, h: 2.45 },
       '03': { ai: 'jingxing', mh: 'm_young', top: '#2d3340', bottom: '#2d3340' }, '04': { ai: 'xuezhi', wrist: -20, mh: 'f_mid', top: '#4a2430', gown: 1, bun: 1, h: 2.42 },
       '05': { ai: 'ziqian', mh: 'm_mid', top: '#3c3a36', vest: '#121110', gown: 1, hat: 'gua', mustache: 1 }, '06': { ai: 'luminyuan', mh: 'm_young', top: '#2f3a44', gown: 1 },
-      '07': { ai: 'bailu', swing: 0.12, wrist: -20, mh: 'f_young', top: '#7a1e2a', gown: 1, bun: 1, h: 2.42 }, '08': { ai: 'fujingting', mh: 'm_old', top: '#2a2622', vest: '#3a2a18', gown: 1, mustache: 1, glasses: true },
-      '09': { ai: 'wenyan', mh: 'm_young', top: '#57503f', bottom: '#38322c', glasses: true }, '10': { ai: 'sumanqing', swing: 0.12, mh: 'f_young', top: '#34404a', gown: 1, bun: 1, h: 2.44 },
+      '07': { ai: 'bailu', swing: 0.08, wrist: -20, mh: 'f_young', top: '#7a1e2a', gown: 1, bun: 1, h: 2.42 }, '08': { ai: 'fujingting', mh: 'm_old', top: '#2a2622', vest: '#3a2a18', gown: 1, mustache: 1, glasses: true },
+      '09': { ai: 'wenyan', mh: 'm_young', top: '#57503f', bottom: '#38322c', glasses: true }, '10': { ai: 'sumanqing', swing: 0.08, mh: 'f_young', top: '#34404a', gown: 1, bun: 1, h: 2.44 },
     };
     const NOANIM = /noanim/.test(location.search);   // 测试用：人物不动画，截图不卡
     const PEERS = new Map(), pbox = el.querySelector('.walk-pl'), PQ = new THREE.Quaternion(), PAX = new THREE.Vector3(1, 0, 0), PV = new THREE.Vector3();
@@ -2496,7 +2492,7 @@ const V3 = {};
     self.refresh = () => { need = true; };
     self.info = (h) => { el.querySelector('.walk-i').innerHTML = h; };
     self.sub = (h) => { el.querySelector('.walk-t small').innerHTML = h; };
-    self.loc = () => loc; self._scene = () => cur; self._renderer = () => renderer; self._pos = () => pos.toArray();
+    self.loc = () => loc; self._scene = () => cur; self._cam = () => { place(); return cam; }; self._renderer = () => renderer; self._pos = () => pos.toArray();
     self.go = (i) => go(i, true);
     self._dbg = { line: (x0, z0, x1, z1) => { pos.set(x0 * K, 0, z0 * K); ground = floor === 2 ? F2 : 0; ground = groundAt(pos.x, pos.z); const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.25); for (let i = 1; i <= n; i++) { const x = (x0 + (x1 - x0) * i / n) * K, z = (z0 + (z1 - z0) * i / n) * K; if (blocked(x, z, pos.x, pos.z)) return [false, +(pos.x / K).toFixed(1), +(pos.z / K).toFixed(1)]; pos.x = x; pos.z = z; ground = groundAt(x, z); } return [true, +ground.toFixed(2)]; }, ground: () => ground, toFloor: (f, x, z, y) => toFloor(f, x, z, y), blocked: (x, z) => blocked(x, z, pos.x, pos.z), col: () => COL[floor], step: (code, n, dt) => { KEYS.add(code); for (let i = 0; i < n; i++) walkStep(dt || 0.05); KEYS.delete(code); need = true; return pos.toArray(); } };
     self.turn = (d) => { yaw += d; need = true; };
