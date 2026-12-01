@@ -3,7 +3,7 @@ const V3 = {};
 (function () {
   let loading = null;
   function load(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
-  V3.ready = () => loading || (loading = (async () => { for (const f of ['three.min.js', 'gltf.min.js', 'look.js', 'textures.js', 'models.js', 'scene.js', 'nodes.js', 'pano.js']) await load('3d/' + f + (/^(models|scene|textures|look|nodes|pano)/.test(f) ? '?v=46' : '')); })());
+  V3.ready = () => loading || (loading = (async () => { for (const f of ['three.min.js', 'gltf.min.js', 'look.js', 'textures.js', 'models.js', 'scene.js', 'nodes.js', 'pano.js']) await load('3d/' + f + (/^(models|scene|textures|look|nodes|pano)/.test(f) ? '?v=47' : '')); })());
   V3.ok = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
 
   /* ------------------------------------------------------------ 立体图 */
@@ -1104,7 +1104,7 @@ const V3 = {};
         [[-1.6, 'left'], [1.6, 'right']].forEach(([x]) => { const cc = cvs(32, 160, (q, w, h) => { q.fillStyle = '#c8281e'; q.fillRect(0, 0, w, h); q.fillStyle = '#1a1a1a'; q.font = '700 18px serif'; q.textAlign = 'center'; [...(x < 0 ? '上天言好事' : '下界保平安')].forEach((ch, i) => q.fillText(ch, 16, 26 + i * 28)); }); mk(g, new THREE.PlaneGeometry(0.4, 2.4), new THREE.MeshStandardMaterial({ map: ctex(cc), roughness: 0.8 }), x, 0, 0); }); }
       { const g = G(134, IH - 0.2, 46); mk(g, new THREE.CylinderGeometry(0.15, 0.15, 10, 8), WD('#3a2a1a'), 0, 0, 0).rotation.z = Math.PI / 2;
         [-3.5, -2.2, -1, 0.4, 1.6, 3].forEach((x, i) => { mk(g, new THREE.CylinderGeometry(0.02, 0.02, 1.2, 4), cloth('#8a7a5a'), x, -0.6, 0); const m = mk(g, new THREE.BoxGeometry(0.5, i % 2 ? 1.6 : 1.1, 0.25), new THREE.MeshStandardMaterial({ color: i % 3 === 2 ? 0x6a2a1a : 0x8a3a20, roughness: 0.45 }), x, -1.2 - (i % 2 ? 0.8 : 0.55), 0); m.rotation.y = i; }); }
-      pot(130.6, 0, 40.4, 1.2, 2.4, '#3a2a1e'); box(130.6, 2.4, 40.4, 2.0, 0.1, 2.0, WD('#6a4a2a'));
+      pot(127.4, 0, 47, 1.2, 2.4, '#3a2a1e'); box(127.4, 2.4, 47, 2.0, 0.1, 2.0, WD('#6a4a2a'));   // 缸和缸盖挪离门口，免得缸被墙推开、盖子悬在门里
       { const g = G(140, 0, 80); model(g, 'chinese_tea_table', 0, 0, 0, 0, 3.4); [[-0.5, 0x8a2a2a], [0.3, 0x3a5a3a]].forEach(([x, c]) => mk(g, new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }), x, 2.4, 0.2)); basket(0.9, 2.15, -0.2, 0.6); }
       [[136.5, 86.6], [138.4, 87.2]].forEach(([x, z], i) => model(s, 'chinese_stool', x, 0, z, i, 2.6));
       // ================= 后院 =================
