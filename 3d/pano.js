@@ -212,7 +212,8 @@
     const cv = renderer.domElement; cv.style.touchAction = 'none';
     const ptr = new Map(); let pinch = 0, dragging = false, moved = 0, lx = 0, ly = 0, lt = 0;
     const rate = () => (fov * Math.PI / 180) / H;      // 一个像素转多少弧度：视角越窄转得越细
-    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    cv.addEventListener('lostpointercapture', e => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = 0; });
+    cv.addEventListener('pointerdown', e => { if (e.isPrimary) ptr.clear(); cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); dragging = false; }
       else { dragging = true; moved = 0; lx = e.clientX; ly = e.clientY; lt = performance.now(); vYaw = vPitch = 0; } });
     cv.addEventListener('pointermove', e => {

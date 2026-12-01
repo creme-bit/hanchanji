@@ -3,7 +3,7 @@ const V3 = {};
 (function () {
   let loading = null;
   function load(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
-  V3.ready = () => loading || (loading = (async () => { for (const f of ['three.min.js', 'gltf.min.js', 'look.js', 'textures.js', 'models.js', 'scene.js', 'nodes.js', 'pano.js']) await load('3d/' + f + (/^(models|scene|textures|look|nodes|pano)/.test(f) ? '?v=43' : '')); })());
+  V3.ready = () => loading || (loading = (async () => { for (const f of ['three.min.js', 'gltf.min.js', 'look.js', 'textures.js', 'models.js', 'scene.js', 'nodes.js', 'pano.js']) await load('3d/' + f + (/^(models|scene|textures|look|nodes|pano)/.test(f) ? '?v=45' : '')); })());
   V3.ok = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
 
   /* ------------------------------------------------------------ 立体图 */
@@ -196,7 +196,8 @@ const V3 = {};
     // 手势
     const ptr = new Map(); let moved = 0, last = null, pinch = null;
     const cv = renderer.domElement; cv.style.touchAction = 'none';
-    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }); moved = 0; pinch = null; });
+    cv.addEventListener('pointerdown', e => { if (e.isPrimary) ptr.clear(); cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }); moved = 0; pinch = null; });
+    cv.addEventListener('lostpointercapture', e => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null; });
     cv.addEventListener('pointermove', e => {
       const p = ptr.get(e.pointerId); if (!p) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
@@ -1756,6 +1757,7 @@ const V3 = {};
       const m = gl.scene; m.updateMatrixWorld(true);
       const bb = new THREE.Box3(); m.traverse(q => { if (q.isMesh) { bb.expandByObject(q); q.frustumCulled = false; q.castShadow = !o.dyn;
         const mt = q.material; if (mt) { mt.side = THREE.FrontSide; mt.envMapIntensity = 0.6; } } });
+      m.position.x -= (bb.min.x + bb.max.x) / 2; m.position.z -= (bb.min.z + bb.max.z) / 2;   // 模型不一定站在原点（车夫原来跟黄包车在一张图里）
       const wrap = new THREE.Group(); wrap.add(m); wrap.rotation.y = Math.PI / 2;   // 模型面朝 +z，统一转成 +x
       const S = (o.aiH || (o.bun ? 5.15 : 5.45)) / (bb.max.y - bb.min.y); wrap.scale.setScalar(S); g.add(wrap);   // 视线高 5.0，成年男子约 5.45、女子约 5.15
       wrap.userData.S = S; wrap.position.y = -bb.min.y * S + 0.12;   // 留一点余量，脚底不陷进地毯
@@ -2127,6 +2129,7 @@ const V3 = {};
       { n: '灶台', at: [143.4, 4, 44], r2: ['R2-11'], t: '灶上温着一碗莲子羹。' },
       { n: '灶膛', at: [140.5, 1.4, 46.6], r2: ['R2-12'], t: '灶膛里一层冷灰。' },
       { n: '条案', at: [127.8, 4.4, 62], r2: ['R2-11'], t: '条案上摆着几只调料罐。' },
+      { n: '厨娘', npc: '厨娘', at: [139, 5, 50.5], t: '厨娘在灶边忙着，围裙上沾着面粉。' },
       { n: '水缸', at: [146.8, 2.6, 56], t: '半缸清水，冰凉。' },
     ],
     '一楼东厢（顾雪芝）': [
@@ -2138,12 +2141,13 @@ const V3 = {};
     '老号（公馆后门外三十步）': [
       { n: '柜台', at: [-16, 4, 17], r2: ['R2-15'], t: '柜台上一本取药簿。' },
       { n: '药柜', at: [-23, 5, 10.2], r2: ['R2-16'], t: '一排小抽屉，每格贴着药名。' },
-      { n: '看门的老李', at: [-8, 5.4, 20.5], r2: ['R2-17'], t: '老李缩着脖子，不太想说话。' },
+      { n: '看门的老李', npc: '看门的老李', at: [-8, 5.4, 20.5], r2: ['R2-17'], t: '老李缩着脖子，不太想说话。' },
       { n: '账柜', at: [-34, 5, 22], r2: ['R2-18'], t: '账柜上了锁。' },
       { n: '樟木箱', at: [-30, 3, 27], t: '锁着。锁头上的灰蹭掉了一块。' },
     ],
     '前院': [
-      { n: '巡夜的老周', at: [40, 5.4, 107], r2: ['R2-19'], t: '老周提着灯，在院子里来回走。' },
+      { n: '巡夜的老周', npc: '老周', at: [40, 5.4, 107], r2: ['R2-19'], t: '老周提着灯，在院子里来回走。' },
+      { n: '车夫', npc: '车夫', at: [70.5, 5.2, 101.5], t: '车夫靠着车把歇着，是拉傅老板来的，等着散席。' },
       { n: '露台', at: [75, 14, 103.5], t: '仰头能看见二楼整条露台，栏杆后面黑着。' },
       { n: '台阶', at: [57, 1, 92.6], t: '大门外的台阶，扫得很干净。' },
     ],
@@ -2503,7 +2507,7 @@ const V3 = {};
     new ResizeObserver(fit).observe(cbox);
     const cv = renderer.domElement; cv.style.touchAction = 'none';
     const ptr = new Map(); let pinch = null;
-    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch = null; });
+    cv.addEventListener('pointerdown', e => { if (e.isPrimary) ptr.clear(); cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch = null; });   // 第一根手指按下时清掉残留的触点，免得拖动被当成双指缩放
     cv.addEventListener('pointermove', e => {
       const p = ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
       if (ptr.size === 1) { const k = cam.fov / 70 * 0.0055; yaw += dx * k; pitch = Math.max(-1.2, Math.min(1.0, pitch + dy * k)); }
@@ -2523,7 +2527,8 @@ const V3 = {};
     }
     const up = e => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null;
       if (downAt && e.type === 'pointerup' && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 7 && performance.now() - downAt.t < 450) tapFloor(e); downAt = null; };
-    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', e => { if (ptr.has(e.pointerId)) { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null; } });
+    ['gesturestart', 'gesturechange'].forEach(ev => el.addEventListener(ev, e => e.preventDefault(), { passive: false }));   // iOS：别让整页跟着双指放大
     cv.addEventListener('wheel', e => { e.preventDefault(); cam.fov = Math.max(30, Math.min(85, cam.fov * Math.exp(e.deltaY * 0.001))); cam.updateProjectionMatrix(); need = true; }, { passive: false });
     return self;
   }

@@ -192,6 +192,13 @@ function spotTap(loc,sp){const sv=st.sv;{const k=loc+'|'+sp.n;st.looked=st.looke
  if(sv&&sv.phase===EXPLORE&&loc==='书房'&&sp.r1){const ids=sp.r1;const nw=ids.filter(id=>!st.found.includes(id));st.found.push(...nw);S.set('found',st.found);
   if(nw.length){toast(`记下了 ${nw.length} 张线索`);render();WALK.refresh();showCard(nw[0]);return}
   return say(`<p>${esc(sp.t)}</p><p class="fine">这里看过了，线索在「线索」里。</p>`)}
+ if(sp.npc){const N=(D.pub.npc||[]).map((q,i)=>({q,i})).filter(x=>x.q.who.startsWith(sp.npc));
+  if(sv&&sv.search&&N.length){const mine={};(sv.ans||[]).forEach(x=>mine[x.i]=x.a);
+   const rows=N.map(({q,i})=>`<div class="row loc"><span class="t">${esc(q.q)}<small>${mine[i]?esc(mine[i]):((sv.asked||[]).includes(String(i))?'已经有人问过了':'')}</small></span>${mine[i]||(sv.asked||[]).includes(String(i))?'':`<button class="pill" data-ask="${i}" ${sv.ap<1?'disabled':''}>问</button>`}</div>`).join('');
+   const left=(sp.r2||[]).filter(id=>!sv.taken.includes(id));
+   sheet(`<h3>${esc(sp.n)}</h3><p>${esc(sp.t)}</p><p class="fine">问一句花 1 点，你还剩 ${sv.ap} 点。回答只给你。</p>${rows}<div class="row2"><button class="btn" data-sheet="x">算了</button>${left.length&&sv.ap>=1?'<button class="btn red" data-sheet="go">让他从头说说</button>':''}</div>`,k=>{if(k==='go'&&send({t:'search',loc,cards:sp.r2}))st.expect=1});
+   $('sheet').querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>{$('sheet').classList.remove('on');send({t:'ask',i:+b.dataset.ask})});return}
+  if(!sp.r2)return say(`<p>${esc(sp.t)}</p>${N.length?'<p class="fine">搜证开始以后，可以花行动点问他话。</p>':''}`)}
  if(sv&&sv.search&&sp.r2){const left=sp.r2.filter(id=>!sv.taken.includes(id));
   if(!left.length)return say(`<p>${esc(sp.t)}</p><p class="fine">这里已经被人翻过了。</p>`);
   if(sv.ap<1)return say(`<p>${esc(sp.t)}</p><p class="fine">你的行动点用完了。</p>`);
@@ -488,7 +495,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-car
  if(d.code){const i=$(d.code);const m=tryCode(i.value);$(d.code+'m').textContent=m.msg;i.value='';if(m.n||m.a3)setTimeout(render,700)}});
 window.HCJ={P:()=>P,_t:()=>({H,hostMsg,stateFor,onHost,showCard,render,APPV}),lock:()=>LOCK,asset:id=>asset(id),walk:()=>WALK,map:()=>MAP,st};
 const hr=(location.hash.match(/^#r(\d{4})$/)||[])[1];if(hr&&!st.host){st.room=hr;S.set('room',hr)}
-fetch('data.json?v=27').then(r=>r.json()).then(d=>{D=d;
+fetch('data.json?v=28').then(r=>r.json()).then(d=>{D=d;
  if(st.host){const t=dec(D.host,st.host);if(t)HD=JSON.parse(t);else{st.host=null}}
  if(st.role&&!st.host)joinRoom();render()}).catch(()=>{app.innerHTML='<div class="hero"><p>数据没加载出来，刷新试试。</p></div>'});
 render();
