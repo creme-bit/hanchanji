@@ -116,12 +116,13 @@ function hostMsg(c,d){const x=H.conns.get(c.peer);if(!x||!d||typeof d!=='object'
  if(d.t==='solved'&&GAMES.some(g=>g.k===d.g)){const l=s.solved[d.g]=s.solved[d.g]||[];if(!l.includes(who)){l.push(who);s.log.unshift(`${roleName(who)} 解开了「${GAMES.find(g=>g.k===d.g).n}」`);pushAll()}return}
  if(d.t==='vote'&&ph.vote){s.votes[who]={a:d.a,b:d.b,c:d.c};s.log.unshift(`${roleName(who)} 投了票`);tell(c,'票已投出，开票前还能改');pushAll()}}
 function tell(c,m){try{c.send({t:'msg',m})}catch(e){}}
+const R3AUTO=['R3-01','R3-06','R3-08'];
+function phCodes(p){return p==='r1'?[HD.r1]:p==='box'?[HD.box]:p==='r3'?R3AUTO.map(k=>HD.codes[k]):[]}
 function setPhase(i){const s=H.s;i=Math.max(0,Math.min(PH.length-1,i));s.phase=i;const ph=PH[i];s.phT=s.phT||{};if(!s.phT[i])s.phT[i]=Date.now();
  if(!s.applied.includes(i)){s.applied.push(i);
-  if(ph.pub==='r1')s.pub.push(HD.r1);
-  if(ph.pub==='box')s.pub.push(HD.box);
-  if(ph.pub==='r3')['R3-01','R3-06','R3-08'].forEach(k=>s.pub.push(HD.codes[k]));
   if(ph.ap)D.roles.forEach(r=>s.ap[r.id]=(s.ap[r.id]??0)+ph.ap)}
+ // 到了哪一步，之前该发的口令都补齐（旧存档、来回跳步都不会漏发）
+ for(let k=0;k<=i;k++)phCodes(PH[k].pub).forEach(c=>{if(c&&!s.pub.includes(c))s.pub.push(c)});
  pushAll()}
 function tallyVotes(){const t={a:{},b:{},c:{}};Object.values(H.s.votes).forEach(v=>['a','b','c'].forEach(k=>{if(v[k])t[k][v[k]]=(t[k][v[k]]||0)+1}));return t}
 
@@ -457,6 +458,7 @@ function host(){useStage(null);document.body.classList.remove('onmap');if(!HD)HD
    const g=GAMES.find(g=>g.k===k);
    if(g)w=`<span class="tk">${s.games[k]?`<b class="ok">✓ 已发布</b><button class="pill sm" data-gm="${k}">收回</button>`:`<button class="pill sm red" data-gm="${k}">发布「${esc(g.n)}」</button>`}<button class="pill sm" data-pv="${k}">预览</button></span>`;
    else if(k==='r1')w=R1REL.map(([id,why])=>`<div class="row"><span class="id">${id}</span><span class="t">${esc(HD.titles[id])}<small>由头：${esc(why)}</small></span>${s.r1rel.includes(id)?'<b class="ok">已发</b>':`<button class="pill" data-r1="${id}">发给全体</button>`}</div>`).join('');
+   else if(k==='r3')w=R3AUTO.map(id=>`<div class="row"><span class="id">${id}</span><span class="t">${esc(HD.titles[id])}</span>${s.pub.includes(HD.codes[id])?'<b class="ok">✓ 已发</b>':`<button class="pill" data-r3="${id}">补发给全体</button>`}</div>`).join('');
    else if(k==='dig')w=s.pub.includes(HD.codes['R3-07'])?'<b class="ok">✓ 井底 R3-07 已发</b>':'<button class="btn red" id="dig" style="margin-top:6px">全场同意挖井 → 发 R3-07 井底</button>';
    else if(k==='vote'){const T=tallyVotes();w=`<div class="tally"><b>已投 ${Object.keys(s.votes).length} / ${online.size||D.roles.length}</b>${[['a','谁杀了沈伯衡'],['b','谁扎的那一刀'],['c','沈鹤年是谁杀的']].map(([q,n])=>`<p>${n}：${Object.entries(T[q]).sort((a,b)=>b[1]-a[1]).map(([id,c])=>esc(roleName(id)||'没有人')+' '+c).join('，')||'暂无'}</p>`).join('')}</div>`}
    else if(k.startsWith('doc:')){const di=HD.docs.findIndex(d=>d.t===k.slice(4));if(di>=0)w=`<button class="pill sm" data-ht="${di}">打开「${esc(k.slice(4))}」</button>`}
@@ -486,6 +488,7 @@ function host(){useStage(null);document.body.classList.remove('onmap');if(!HD)HD
  app.querySelectorAll('[data-r1]').forEach(b=>b.onclick=()=>{s.r1rel.push(b.dataset.r1);s.log.unshift(`发给全体：${b.dataset.r1} ${HD.titles[b.dataset.r1]}`);pushAll()});
  app.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{const k=b.dataset.gm;s.games[k]=s.games[k]?0:1;s.log.unshift(`${s.games[k]?'发布':'收回'}机关：${GAMES.find(g=>g.k===k).n}`);pushAll()});
  app.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>hostPreview(b.dataset.pv));
+ app.querySelectorAll('[data-r3]').forEach(b=>b.onclick=()=>{const c=HD.codes[b.dataset.r3];if(!s.pub.includes(c))s.pub.push(c);s.log.unshift('主持人补发 '+b.dataset.r3);pushAll()});
  const dg=$('dig');if(dg)dg.onclick=()=>{s.pub.push(HD.codes['R3-07']);s.log.unshift('全场决定挖井');pushAll()};
  const rs=$('reset');if(rs)rs.onclick=()=>{if(rs.dataset.sure){H.s=null;hsInit();pushAll()}else{rs.dataset.sure=1;rs.textContent='再点一次确认清空'}}}
 
@@ -509,7 +512,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-car
  if(d.code){const i=$(d.code);const m=tryCode(i.value);$(d.code+'m').textContent=m.msg;i.value='';if(m.n||m.a3)setTimeout(render,700)}});
 window.HCJ={P:()=>P,_t:()=>({H,hostMsg,stateFor,onHost,showCard,render,APPV}),lock:()=>LOCK,asset:id=>asset(id),walk:()=>WALK,map:()=>MAP,st};
 const hr=(location.hash.match(/^#r(\d{4})$/)||[])[1];if(hr&&!st.host){st.room=hr;S.set('room',hr)}
-fetch('data.json?v=31').then(r=>r.json()).then(d=>{D=d;
+fetch('data.json?v=32').then(r=>r.json()).then(d=>{D=d;
  if(st.host){const t=dec(D.host,st.host);if(t)HD=JSON.parse(t);else{st.host=null}}
  if(st.role&&!st.host)joinRoom();render()}).catch(()=>{app.innerHTML='<div class="hero"><p>数据没加载出来，刷新试试。</p></div>'});
 render();
