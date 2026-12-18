@@ -116,7 +116,7 @@ function hostMsg(c,d){const x=H.conns.get(c.peer);if(!x||!d||typeof d!=='object'
  if(d.t==='solved'&&GAMES.some(g=>g.k===d.g)){const l=s.solved[d.g]=s.solved[d.g]||[];if(!l.includes(who)){l.push(who);s.log.unshift(`${roleName(who)} 解开了「${GAMES.find(g=>g.k===d.g).n}」`);pushAll()}return}
  if(d.t==='vote'&&ph.vote){s.votes[who]={a:d.a,b:d.b,c:d.c};s.log.unshift(`${roleName(who)} 投了票`);tell(c,'票已投出，开票前还能改');pushAll()}}
 function tell(c,m){try{c.send({t:'msg',m})}catch(e){}}
-function setPhase(i){const s=H.s;i=Math.max(0,Math.min(PH.length-1,i));s.phase=i;const ph=PH[i];
+function setPhase(i){const s=H.s;i=Math.max(0,Math.min(PH.length-1,i));s.phase=i;const ph=PH[i];s.phT=s.phT||{};if(!s.phT[i])s.phT[i]=Date.now();
  if(!s.applied.includes(i)){s.applied.push(i);
   if(ph.pub==='r1')s.pub.push(HD.r1);
   if(ph.pub==='box')s.pub.push(HD.box);
@@ -441,25 +441,37 @@ function hostPreview(k){
  if(k==='powder'){const sm=D.cards.filter(c=>{const x=card(c);return x&&x.sample}).map(c=>card(c).sample).sort((a,b)=>a.id<b.id?-1:1);
   open('预览 · 药粉比对',`<div class="slip">${D.pub.bencao}</div><table class="ht"><tr><th>样本</th><th>出处</th><th>颜色</th><th>舌感</th></tr>${sm.map(s=>`<tr><td>${s.id}</td><td>${esc(s.from)}</td><td>${esc(s.color)}</td><td>${esc(s.taste)}</td></tr>`).join('')}</table>`);return}
  if(k==='mazi'){open('预览 · 商号码子',`<div class="slip">${maziTable()}</div>`)}}
+let HTICK=null;function hostTick(){clearInterval(HTICK);const f=()=>{const e=$('ptime');if(!e){clearInterval(HTICK);return}const t0=(H.s.phT||{})[H.s.phase];if(!t0)return;const sec=Math.floor((Date.now()-t0)/1000),m=+e.dataset.min||0;e.innerHTML=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}<small>${m?'建议 '+m+' 分钟':''}</small>`;e.classList.toggle('over',m>0&&sec>m*60)};f();HTICK=setInterval(f,1000)}
 function host(){useStage(null);document.body.classList.remove('onmap');if(!HD)HD=JSON.parse(dec(D.host,st.host));hostStart();const s=H.s;const t=st.htab;
  const tabs=[['run','进程'],['games','机关'],...HD.docs.map((d,i)=>[i,d.t])];
  let body='';
  if(t==='run'){const online=new Set([...H.conns.values()].map(x=>x.role).filter(Boolean));
-  const link=location.origin+location.pathname+'#r'+st.room;
-  body=`<p class="fine" style="text-align:center;margin:0">房间号</p><div class="room">${H.peer&&H.peer.open?esc(st.room):'····'}</div>
-  <p class="fine" style="text-align:center">${H.peer&&H.peer.open?'玩家进入时填这个房间号，或打开下面的链接':'正在开房间……'}</p>
-  <p class="fine" style="text-align:center;word-break:break-all">${esc(link)}</p>
-  <div class="who-list">${D.roles.map(r=>{const old=[...H.conns.values()].some(x=>x.role===r.id&&(x.v||0)<APPV);return `<span class="${online.has(r.id)?'on':''} ${old?'old':''}">${esc(r.name)}${old?' · 请刷新':''}</span>`}).join('')}</div>
-  <div class="grp">当前阶段<small>${s.phase+1} / ${PH.length}</small></div><div class="big">${esc(PH[s.phase].n)}</div>
-  <div class="bar2"><button class="btn" data-ph="${s.phase-1}" style="text-align:center">上一步</button><button class="btn red" data-ph="${s.phase+1}">下一步：${esc((PH[s.phase+1]||{n:'已结束'}).n)}</button></div>
-  ${s.phase>=8&&!s.pub.includes(HD.codes['R3-07'])?`<button class="btn" id="dig">全场决定挖井 → 发 R3-07 井底</button>`:''}
-  <details><summary class="fine">跳到某一阶段</summary>${PH.map((p,i)=>`<button class="btn ${i===s.phase?'red':''}" data-ph="${i}">${i+1}. ${esc(p.n)}</button>`).join('')}</details>`;
-  if(s.phase===EXPLORE)body+=`<div class="grp">勘查现场</div><p class="fine">书房里能看到的东西，玩家走进书房自己点开，不限次数。下面这几张不是在书房里能看到的，找个由头当众发给所有人。第一轮结束时，没找全的会自动补齐。</p>`+
-   R1REL.map(([id,why])=>`<div class="row"><span class="id">${id}</span><span class="t">${esc(HD.titles[id])}<small>${esc(why)}</small></span>${s.r1rel.includes(id)?'<b class="fine">已发</b>':`<button class="pill" data-r1="${id}">发给全体</button>`}</div>`).join('');
-  if(PH[s.phase].search||Object.keys(s.ap).length){body+=`<div class="grp">行动点</div>`+D.roles.map(r=>`<div class="row"><span class="t">${esc(r.name)}</span><span class="ap"><button data-ap="${r.id}" data-d="-1">−</button><b style="width:28px;text-align:center">${s.ap[r.id]??0}</b><button data-ap="${r.id}" data-d="1">＋</button></span></div>`).join('')}
-  if(PH[s.phase].vote||PH[s.phase].reveal){const T=tallyVotes();body+=`<div class="grp">票况<small>已投 ${Object.keys(s.votes).length} / ${online.size||D.roles.length}</small></div>`+
-   [['a','谁杀了沈伯衡'],['b','谁扎的那一刀'],['c','沈鹤年是谁杀的']].map(([k,q])=>`<p><b>${q}</b>：${Object.entries(T[k]).sort((a,b)=>b[1]-a[1]).map(([id,n])=>esc(roleName(id)||'没有人')+' '+n).join('，')||'暂无'}</p>`).join('')+`<p class="fine">进入「复盘」阶段时，票况会同步到每个人的手机上。</p>`}
-  body+=`<div class="grp">记录</div>${s.log.slice(0,60).map(l=>`<div class="fine">${esc(l)}</div>`).join('')||'<p class="fine">暂无</p>'}
+  s.chk=s.chk||{};s.phT=s.phT||{};if(!s.phT[s.phase])s.phT[s.phase]=Date.now();
+  const link=location.origin+location.pathname+'#r'+st.room,open1=H.peer&&H.peer.open,F=(HD.flow||[])[s.phase]||{n:PH[s.phase].n},nx=PH[s.phase+1];
+  const roomBox=`<div class="room">${open1?esc(st.room):'····'}</div><p class="fine" style="text-align:center">${open1?'玩家进入时填这个房间号，或打开下面的链接':'正在开房间……'}</p><p class="fine" style="text-align:center;word-break:break-all">${esc(link)}</p>
+  <div class="who-list">${D.roles.map(r=>{const old=[...H.conns.values()].some(x=>x.role===r.id&&(x.v||0)<APPV);return `<span class="${online.has(r.id)?'on':''} ${old?'old':''}">${esc(r.name)}${old?' · 请刷新':''}</span>`}).join('')}</div>`;
+  body=s.phase===0?roomBox:`<details class="roomfold"><summary><b>房间 ${open1?esc(st.room):'····'}</b> · 在线 ${online.size} / ${D.roles.length}${online.size<D.roles.length?` · <span style="color:#e89a7a">没到：${D.roles.filter(r=>!online.has(r.id)).map(r=>esc(r.name)).join('、')}</span>`:''}</summary>${roomBox}</details>`;
+  body+=`<div class="steps">${PH.map((p,k)=>`<i class="${k<s.phase?'done':k===s.phase?'now':''}" title="${esc(p.n)}"></i>`).join('')}</div>
+  <div class="flow"><div class="fh"><div><small>第 ${s.phase+1} 步 / 共 ${PH.length} 步</small><div class="big">${esc(PH[s.phase].n)}</div></div><div class="ptime" id="ptime" data-min="${F.min||0}"></div></div>`;
+  const tok=(x)=>{const m=x.match(/\{\{([^}]+)\}\}/);const txt=esc(x.replace(/\s*\{\{[^}]+\}\}/,''));if(!m)return [txt,''];const k=m[1];let w='';
+   const g=GAMES.find(g=>g.k===k);
+   if(g)w=`<span class="tk">${s.games[k]?`<b class="ok">✓ 已发布</b><button class="pill sm" data-gm="${k}">收回</button>`:`<button class="pill sm red" data-gm="${k}">发布「${esc(g.n)}」</button>`}<button class="pill sm" data-pv="${k}">预览</button></span>`;
+   else if(k==='r1')w=R1REL.map(([id,why])=>`<div class="row"><span class="id">${id}</span><span class="t">${esc(HD.titles[id])}<small>由头：${esc(why)}</small></span>${s.r1rel.includes(id)?'<b class="ok">已发</b>':`<button class="pill" data-r1="${id}">发给全体</button>`}</div>`).join('');
+   else if(k==='dig')w=s.pub.includes(HD.codes['R3-07'])?'<b class="ok">✓ 井底 R3-07 已发</b>':'<button class="btn red" id="dig" style="margin-top:6px">全场同意挖井 → 发 R3-07 井底</button>';
+   else if(k==='vote'){const T=tallyVotes();w=`<div class="tally"><b>已投 ${Object.keys(s.votes).length} / ${online.size||D.roles.length}</b>${[['a','谁杀了沈伯衡'],['b','谁扎的那一刀'],['c','沈鹤年是谁杀的']].map(([q,n])=>`<p>${n}：${Object.entries(T[q]).sort((a,b)=>b[1]-a[1]).map(([id,c])=>esc(roleName(id)||'没有人')+' '+c).join('，')||'暂无'}</p>`).join('')}</div>`}
+   else if(k.startsWith('doc:')){const di=HD.docs.findIndex(d=>d.t===k.slice(4));if(di>=0)w=`<button class="pill sm" data-ht="${di}">打开「${esc(k.slice(4))}」</button>`}
+   return [txt,w]};
+  if(F.say)body+=`<div class="lab">照着念</div><div class="say">${F.say}</div>`;
+  if(F.todo)body+=`<div class="lab">要做的事</div>`+F.todo.map((x,k)=>{const id=s.phase+'-'+k,[txt,w]=tok(x);return `<div class="todo ${s.chk[id]?'on':''}"><label><input type="checkbox" data-ck="${id}" ${s.chk[id]?'checked':''}><span>${txt}</span></label>${w?`<div class="tw">${w}</div>`:''}</div>`}).join('');
+  if(F.phone)body+=`<div class="lab">玩家手机上</div><p class="fine" style="margin:2px 0">${esc(F.phone)}</p>`;
+  if(F.stuck)body+=`<div class="stuck"><b>卡住了怎么办</b>${esc(F.stuck)}</div>`;
+  body+=`<div class="lab">什么时候往下走</div><p style="margin:2px 0 12px">${esc(F.next||'')}</p>
+  ${nx?`<button class="btn red" data-ph="${s.phase+1}" data-cf="1">下一步：${esc(nx.n)} →</button>`:''}
+  <div class="bar2" style="margin-top:8px">${s.phase>0?`<button class="btn" data-ph="${s.phase-1}" style="text-align:center">← 回到上一步</button>`:''}</div></div>
+  <details><summary class="fine">跳到某一步</summary>${PH.map((p,i)=>`<button class="btn ${i===s.phase?'red':''}" data-ph="${i}">${i+1}. ${esc(p.n)}</button>`).join('')}</details>`;
+  if(PH[s.phase].search){body+=`<div class="grp">行动点<small>没收到卡、点错了可以在这里加减</small></div>`+D.roles.map(r=>`<div class="row"><span class="t">${esc(r.name)}</span><span class="ap"><button data-ap="${r.id}" data-d="-1">−</button><b style="width:28px;text-align:center">${s.ap[r.id]??0}</b><button data-ap="${r.id}" data-d="1">＋</button></span></div>`).join('')}
+  body+=`<div class="grp">记录<small>谁搜了什么、问了什么、给谁看了什么</small></div>${s.log.slice(0,15).map(l=>`<div class="fine">${esc(l)}</div>`).join('')||'<p class="fine">暂无</p>'}
+  ${s.log.length>15?`<details><summary class="fine">更早的记录</summary>${s.log.slice(15,200).map(l=>`<div class="fine">${esc(l)}</div>`).join('')}</details>`:''}
   <details style="margin-top:20px"><summary class="fine">手动发卡（某人连不上时用）</summary><p class="fine">把卡号念给他，他在「线索」页底部手动输入。卡号见「发放单」。</p></details>
   <button class="btn" id="reset" style="margin-top:30px">清空本局进度，重新开始</button>`}
  else if(t==='games')body=hostGames();
@@ -467,7 +479,9 @@ function host(){useStage(null);document.body.classList.remove('onmap');if(!HD)HD
  app.innerHTML=`<div class="top"><div class="who">主持人台<small>别让玩家看到这块屏幕</small></div><button class="pill" data-go="hostout">退出</button></div>
  <div class="wrap"><div class="tabs">${tabs.map(([k,n])=>`<button class="${String(k)===String(t)?'on':''}" data-ht="${k}">${esc(n)}</button>`).join('')}</div>${body}</div>`;
  app.querySelectorAll('[data-ht]').forEach(b=>b.onclick=()=>{const k=b.dataset.ht;st.htab=(k==='run'||k==='games')?k:+k;render();scrollTo(0,0)});
- app.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>setPhase(+b.dataset.ph));
+ app.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ph,p=PH[i];if(b.dataset.cf&&p&&(p.pub==='box'||p.reveal)&&!s.applied.includes(i)&&!confirm(p.pub==='box'?'下一步会开铁盒，所有人的第三幕同时解封，发出去就收不回。确定吗？':'下一步会把票况和结果同步到每个人手机上。人都投完了吗？'))return;setPhase(i);scrollTo(0,0)});
+ app.querySelectorAll('[data-ck]').forEach(b=>b.onchange=()=>{s.chk=s.chk||{};s.chk[b.dataset.ck]=b.checked?1:0;hsSave();b.closest('.todo').classList.toggle('on',b.checked)});
+ hostTick();
  app.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>{s.ap[b.dataset.ap]=Math.max(0,(s.ap[b.dataset.ap]??0)+ +b.dataset.d);pushAll()});
  app.querySelectorAll('[data-r1]').forEach(b=>b.onclick=()=>{s.r1rel.push(b.dataset.r1);s.log.unshift(`发给全体：${b.dataset.r1} ${HD.titles[b.dataset.r1]}`);pushAll()});
  app.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{const k=b.dataset.gm;s.games[k]=s.games[k]?0:1;s.log.unshift(`${s.games[k]?'发布':'收回'}机关：${GAMES.find(g=>g.k===k).n}`);pushAll()});
@@ -495,7 +509,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-car
  if(d.code){const i=$(d.code);const m=tryCode(i.value);$(d.code+'m').textContent=m.msg;i.value='';if(m.n||m.a3)setTimeout(render,700)}});
 window.HCJ={P:()=>P,_t:()=>({H,hostMsg,stateFor,onHost,showCard,render,APPV}),lock:()=>LOCK,asset:id=>asset(id),walk:()=>WALK,map:()=>MAP,st};
 const hr=(location.hash.match(/^#r(\d{4})$/)||[])[1];if(hr&&!st.host){st.room=hr;S.set('room',hr)}
-fetch('data.json?v=30').then(r=>r.json()).then(d=>{D=d;
+fetch('data.json?v=31').then(r=>r.json()).then(d=>{D=d;
  if(st.host){const t=dec(D.host,st.host);if(t)HD=JSON.parse(t);else{st.host=null}}
  if(st.role&&!st.host)joinRoom();render()}).catch(()=>{app.innerHTML='<div class="hero"><p>数据没加载出来，刷新试试。</p></div>'});
 render();

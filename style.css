@@ -262,3 +262,26 @@ body:has(.composer) .nav button.mid b{width:44px;height:44px;margin:-8px auto 2p
 .memo{margin:12px 0 0;padding:8px 10px;border-left:2px solid #a8823a;color:#6b4e22;font-style:italic;background:rgba(168,130,58,.07)}
 .mz{margin:10px 0 4px;font-family:inherit;letter-spacing:.05em}.mz p{margin:2px 0}
 .msel{flex:1;margin-left:8px;padding:6px;border:1px solid #c9b48a;border-radius:6px;background:#fbf6ea;font:inherit}
+/* 主持人台 · 流程卡 */
+.roomfold{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:4px 0 10px;background:#1d1712}
+.roomfold summary{cursor:pointer;font-size:15px}
+.steps{display:flex;gap:3px;margin:12px 0 10px}.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.steps i.done{background:#7a6550}.steps i.now{background:var(--red);box-shadow:0 0 8px #b8402f88}
+.flow{border:1px solid var(--line);border-radius:10px;padding:14px 16px 16px;background:#1d1712}
+.flow .fh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.flow .fh small{color:var(--dim);font-size:13px}
+.ptime{font-variant-numeric:tabular-nums;font-size:24px;font-weight:700;color:var(--gold);text-align:right;line-height:1.1}
+.ptime small{display:block;font-size:12px;font-weight:400;color:var(--dim)}.ptime.over{color:#e8735e}
+.flow .lab{margin:16px 0 4px;font-size:13px;letter-spacing:.15em;color:var(--gold)}
+.flow .say{background:var(--paper);color:#2a1d14;border-radius:4px;padding:10px 14px;font-size:17px}.flow .say p{margin:.35em 0}
+.todo{border-bottom:1px dashed var(--line);padding:8px 0}.todo:last-of-type{border-bottom:0}
+.todo label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.todo input{width:20px;height:20px;margin-top:5px;flex:none;accent-color:var(--red)}
+.todo.on>label span{color:var(--dim);text-decoration:line-through;text-decoration-color:#7a655088}
+.todo .tw{margin:6px 0 0 30px}
+.tk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill.sm{min-height:36px;padding:4px 14px;font-size:15px}.pill.red{border-color:var(--red);color:#fff;background:var(--red)}
+.ok{color:#8fcf92;font-weight:400;font-size:15px}
+.stuck{margin-top:14px;border-left:3px solid #c98a3a;background:#2a2016;padding:8px 12px;font-size:15px;border-radius:0 6px 6px 0}
+.stuck b{display:block;color:#e0a95a;font-size:13px;letter-spacing:.1em}
+.tally{background:#14100d;border-radius:6px;padding:6px 12px;font-size:15px}.tally p{margin:.2em 0}
